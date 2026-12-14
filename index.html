@@ -63,6 +63,13 @@
 
         <!-- 右側互動輔助與 3D 視角控制 -->
         <div class="flex items-center gap-1.5 md:gap-2">
+            <input type="file" id="local-texture-picker" webkitdirectory directory multiple accept="image/*" class="hidden" onchange="handleLocalTextureFolder(event)">
+            <button onclick="document.getElementById('local-texture-picker').click()" class="btn-tactile bg-amber-600 hover:bg-amber-500 text-white text-xs md:text-sm font-bold px-2.5 md:px-3 py-1.5 rounded-xl shadow" title="本機直接開啟 HTML 時，點此選取 textures 資料夾即可載入貼圖">
+                載入貼圖夾
+            </button>
+            <button id="toggle-texture-btn" onclick="toggleTextureDisplay()" class="btn-tactile bg-teal-600 hover:bg-teal-500 text-white text-xs md:text-sm font-bold px-2.5 md:px-3 py-1.5 rounded-xl shadow" title="切換顯示自訂礦石貼圖或純淨 3D 模型原色">
+                顯示貼圖：開
+            </button>
             <button id="exam-mode-btn" onclick="toggleExamMode()" class="btn-tactile bg-emerald-600 hover:bg-emerald-500 text-white text-xs md:text-sm font-bold px-2.5 md:px-3 py-1.5 rounded-xl shadow">
                 考試模式
             </button>
@@ -84,16 +91,22 @@
     <!-- 主實驗工作區 -->
     <div class="flex-1 flex flex-col md:flex-row relative overflow-hidden">
         
-        <!-- 礦物與檢驗工具櫃 (可折疊收合抽屜面板，考試模式時隱藏) -->
-        <aside id="cabinet-drawer" class="bg-stone-900/95 border-t md:border-t-0 md:border-r border-stone-700/80 md:w-64 flex flex-col z-10 order-2 md:order-1 shrink-0 transition-all duration-200">
-            <button id="drawer-toggle-btn" onclick="toggleCabinetDrawer()" class="w-full px-3 py-1.5 bg-stone-800/95 hover:bg-stone-700/90 border-b border-stone-700/80 flex items-center justify-between text-xs font-bold text-stone-300 shrink-0">
+        <!-- 礦物與檢驗工具櫃 (收合時往螢幕左側滑動隱藏，考試模式時隱藏) -->
+        <aside id="cabinet-drawer" class="bg-stone-900/95 border-t md:border-t-0 md:border-r border-stone-700/80 md:w-64 flex flex-col z-20 order-2 md:order-1 shrink-0 transition-all duration-300 ease-in-out overflow-hidden">
+            <button id="drawer-toggle-btn" onclick="toggleCabinetDrawer()" class="w-full px-3 py-1.5 bg-stone-800/95 hover:bg-stone-700/90 border-b border-stone-700/80 flex items-center justify-between text-xs font-bold text-stone-300 shrink-0 whitespace-nowrap">
                 <span id="drawer-title-label">莫氏硬度標準礦物 (1–10)</span>
-                <span id="drawer-toggle-text" class="text-amber-400">收合 ▼</span>
+                <span id="drawer-toggle-text" class="text-amber-400">◀ 收合</span>
             </button>
             <div id="cabinet-items" class="p-2 md:p-3 flex md:flex-col gap-2 overflow-x-auto md:overflow-y-auto no-scrollbar max-h-40 md:max-h-full">
                 <!-- 由 JS 動態生成標本與工具卡片 -->
             </div>
         </aside>
+
+        <!-- 收合後停駐於螢幕左側邊緣的展開拉把 -->
+        <button id="drawer-reopen-tab" onclick="toggleCabinetDrawer()" class="hidden fixed left-0 top-1/2 -translate-y-1/2 z-30 bg-stone-900/95 hover:bg-stone-800 text-amber-400 border border-l-0 border-stone-600 rounded-r-xl px-2 py-3.5 shadow-2xl flex flex-col items-center gap-1.5 btn-tactile" title="展開礦石與工具櫃">
+            <span class="text-xs font-black">▶</span>
+            <span class="text-xs font-bold tracking-widest [writing-mode:vertical-rl]">礦石櫃</span>
+        </button>
 
         <!-- 中央 3D 互動地質檢驗工作檯 -->
         <main id="canvas-container" class="flex-1 relative order-1 md:order-2 overflow-hidden bg-stone-950">
@@ -122,7 +135,7 @@
             </div>
 
             <!-- 右下角即時刻刮檢驗報告卡 (深色背景高對比 + 可折疊收合 + 丟棄選中標本) -->
-            <div id="info-card" class="absolute bottom-3 right-3 bg-stone-950/95 backdrop-blur-md border border-stone-700/90 text-stone-100 rounded-2xl w-[285px] md:w-[335px] shadow-2xl transition-all z-10 overflow-hidden">
+            <div id="info-card" class="absolute bottom-14 right-3 bg-stone-950/95 backdrop-blur-md border border-stone-700/90 text-stone-100 rounded-2xl w-[285px] md:w-[335px] shadow-2xl transition-all z-10 overflow-hidden">
                 <div class="w-full px-3 py-2 bg-stone-900 flex items-center justify-between gap-1.5 border-b border-stone-700/80">
                     <button onclick="toggleInfoCard()" class="flex items-center gap-2 min-w-0 flex-1 text-left">
                         <span class="font-bold text-xs md:text-sm text-amber-400 truncate" id="selected-item-name">未選取標本</span>
@@ -157,6 +170,13 @@
                     </div>
                 </div>
             </div>
+
+            <!-- 右下角 TC-Lab 品牌與 AI 生成/引用規範浮水印 -->
+            <div class="absolute bottom-2.5 right-3 pointer-events-none select-none z-10 flex items-center gap-2 bg-stone-950/80 backdrop-blur-md border border-stone-700/70 rounded-xl px-3 py-1.5 shadow-lg">
+                <span class="text-xs font-black tracking-wider text-amber-400">TC-Lab</span>
+                <span class="text-stone-600 text-[10px]">|</span>
+                <span class="text-[10px] md:text-[11px] font-medium text-stone-300">本互動模擬由 AI 輔助生成｜引用或改作請註明出處</span>
+            </div>
         </main>
     </div>
 
@@ -182,6 +202,7 @@
         let selectedUid = null;
         let currentCabinet = 'mohs';
         let showHardness = true;
+        let showTextures = true;
         let isDrawerCollapsed = false;
         let isInfoCardCollapsed = false;
         let nextUid = 1;
@@ -656,11 +677,11 @@
 
             raycaster = new THREE.Raycaster();
 
-            // 1. 實驗室三點式攝影棚燈光
-            const hemiLight = new THREE.HemisphereLight(0xfffbeb, 0x44403c, 0.95);
+            // 1. 實驗室三點式攝影棚燈光 (平衡曝光度，完整保留貼圖飽和色彩與層次)
+            const hemiLight = new THREE.HemisphereLight(0xfffbeb, 0x292524, 0.58);
             scene.add(hemiLight);
 
-            const mainSpot = new THREE.DirectionalLight(0xfff7ed, 1.45);
+            const mainSpot = new THREE.DirectionalLight(0xfff7ed, 1.05);
             mainSpot.position.set(5, 11, 6);
             mainSpot.castShadow = true;
             mainSpot.shadow.mapSize.width = 2048;
@@ -671,11 +692,15 @@
             mainSpot.shadow.camera.left = -d;
             mainSpot.shadow.camera.right = d;
             mainSpot.shadow.camera.top = d;
-            const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.65);
+            mainSpot.shadow.camera.bottom = -d;
+            mainSpot.shadow.bias = -0.0005;
+            scene.add(mainSpot);
+
+            const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.42);
             rimLight.position.set(-7, 6, -6);
             scene.add(rimLight);
 
-            const frontFillLight = new THREE.DirectionalLight(0xfef3c7, 0.55);
+            const frontFillLight = new THREE.DirectionalLight(0xfef3c7, 0.35);
             frontFillLight.position.set(-4, 7, 8);
             scene.add(frontFillLight);
 
@@ -787,24 +812,182 @@
             c.width = 512;
             c.height = 512;
             const g = c.getContext('2d');
-            g.fillStyle = '#29211b';
+
+            g.fillStyle = '#3b281c';
             g.fillRect(0, 0, 512, 512);
 
-            for (let y = 0; y < 512; y += 2) {
-                const v = 34 + Math.sin(y * 0.05) * 6 + (Math.random() - 0.5) * 5;
-                g.fillStyle = `rgb(${v + 12}, ${v + 4}, ${v - 2})`;
-                g.fillRect(0, y, 512, 2);
+            for (let i = 0; i < 180; i++) {
+                g.fillStyle = i % 2 === 0 ? 'rgba(24, 15, 10, 0.25)' : 'rgba(87, 60, 42, 0.18)';
+                g.fillRect(0, Math.random() * 512, 512, 1 + Math.random() * 4);
             }
-            g.strokeStyle = 'rgba(251, 191, 36, 0.08)';
+
+            g.strokeStyle = 'rgba(255, 255, 255, 0.05)';
             g.lineWidth = 1;
-            for (let i = 0; i <= 512; i += 64) {
-                g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 512); g.stroke();
-                g.beginPath(); g.moveTo(0, i); g.lineTo(512, i); g.stroke();
+            for (let x = 0; x <= 512; x += 64) {
+                g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 512); g.stroke();
             }
+            for (let y = 0; y <= 512; y += 64) {
+                g.beginPath(); g.moveTo(0, y); g.lineTo(512, y); g.stroke();
+            }
+
             const tex = new THREE.CanvasTexture(c);
-            tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-            tex.repeat.set(3, 2);
+            tex.wrapS = THREE.RepeatWrapping;
+            tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(4, 3);
             return tex;
+        }
+
+        // 貼圖快取與自動讀取機制 (優先讀取 textures/{id}.jpeg/.jpg/.png，並支援本機資料夾選取)
+        const textureLoader = new THREE.TextureLoader();
+        const customTextureCache = new Map();
+        const customTextureAvgColorCache = new Map();
+
+        function extractAverageHexFromTexture(tex) {
+            try {
+                const img = tex.image;
+                if (!img || !img.width || !img.height) return null;
+                const c = document.createElement('canvas');
+                c.width = 32;
+                c.height = 32;
+                const g = c.getContext('2d');
+                g.drawImage(img, 0, 0, 32, 32);
+                const data = g.getImageData(0, 0, 32, 32).data;
+                let r = 0, gr = 0, b = 0, count = 0;
+                for (let i = 0; i < data.length; i += 4) {
+                    r += data[i];
+                    gr += data[i + 1];
+                    b += data[i + 2];
+                    count++;
+                }
+                if (count === 0) return null;
+                return ((Math.round(r / count) << 16) | (Math.round(gr / count) << 8) | Math.round(b / count));
+            } catch (e) {
+                return null;
+            }
+        }
+
+        function refreshAllSpecimensTextureState() {
+            specimens3D.forEach(spec => {
+                if (!spec.mesh || !spec.mesh.material) return;
+                const id = spec.data.id;
+                const cachedTex = customTextureCache.get(id);
+                if (showTextures && cachedTex) {
+                    spec.mesh.material.map = cachedTex;
+                    spec.mesh.material.color.setHex(0xffffff);
+                    spec.mesh.material.transparent = false;
+                    spec.mesh.material.opacity = 1.0;
+                    spec.mesh.material.metalness = Math.min(spec.data.metalness || 0, 0.28);
+                } else {
+                    spec.mesh.material.map = spec.proceduralTex;
+                    spec.mesh.material.color.copy(spec.proceduralBaseCol);
+                    spec.mesh.material.transparent = spec.data.opacity ? true : false;
+                    spec.mesh.material.opacity = spec.data.opacity || 1.0;
+                    spec.mesh.material.metalness = spec.data.metalness || 0;
+                }
+                spec.mesh.material.needsUpdate = true;
+            });
+        }
+
+        function toggleTextureDisplay() {
+            showTextures = !showTextures;
+            const btn = document.getElementById('toggle-texture-btn');
+            if (btn) {
+                btn.textContent = showTextures ? '顯示貼圖：開' : '顯示貼圖：關';
+                btn.className = showTextures
+                    ? 'btn-tactile bg-teal-600 hover:bg-teal-500 text-white text-xs md:text-sm font-bold px-2.5 md:px-3 py-1.5 rounded-xl shadow'
+                    : 'btn-tactile bg-stone-700 hover:bg-stone-600 text-stone-200 border border-stone-500 text-xs md:text-sm font-bold px-2.5 md:px-3 py-1.5 rounded-xl shadow';
+            }
+            refreshAllSpecimensTextureState();
+            playSound('tap');
+        }
+
+        function handleLocalTextureFolder(event) {
+            const files = Array.from(event.target.files || []);
+            if (files.length === 0) return;
+
+            let loadedCount = 0;
+            files.forEach(file => {
+                if (!file.type.startsWith('image/')) return;
+                const baseName = file.name.replace(/\.[^/.]+$/, '').toLowerCase();
+                const blobUrl = URL.createObjectURL(file);
+
+                textureLoader.load(blobUrl, (tex) => {
+                    tex.encoding = THREE.sRGBEncoding;
+                    tex.wrapS = THREE.RepeatWrapping;
+                    tex.wrapT = THREE.RepeatWrapping;
+                    customTextureCache.set(baseName, tex);
+                    const avgHex = extractAverageHexFromTexture(tex);
+                    if (avgHex !== null) customTextureAvgColorCache.set(baseName, avgHex);
+                    loadedCount++;
+
+                    refreshAllSpecimensTextureState();
+                    showToast(`已成功載入 ${loadedCount} 張礦石貼圖！`);
+                });
+            });
+            event.target.value = '';
+        }
+
+        function applySpecimenTexture(mat, d, fallbackBaseCol, fallbackTex) {
+            const id = d.id;
+            if (customTextureCache.has(id)) {
+                const cached = customTextureCache.get(id);
+                if (cached && showTextures) {
+                    mat.map = cached;
+                    mat.color.setHex(0xffffff);
+                    mat.transparent = false;
+                    mat.opacity = 1.0;
+                    mat.metalness = Math.min(d.metalness || 0, 0.28);
+                    mat.needsUpdate = true;
+                } else {
+                    mat.map = fallbackTex;
+                    mat.color.copy(fallbackBaseCol);
+                    mat.metalness = d.metalness || 0;
+                }
+                return;
+            }
+
+            const configureTex = (tex) => {
+                tex.encoding = THREE.sRGBEncoding;
+                tex.wrapS = THREE.RepeatWrapping;
+                tex.wrapT = THREE.RepeatWrapping;
+                customTextureCache.set(id, tex);
+                const avgHex = extractAverageHexFromTexture(tex);
+                if (avgHex !== null) customTextureAvgColorCache.set(id, avgHex);
+                if (showTextures) {
+                    mat.map = tex;
+                    mat.color.setHex(0xffffff);
+                    mat.transparent = false;
+                    mat.opacity = 1.0;
+                    mat.metalness = Math.min(d.metalness || 0, 0.28);
+                    mat.needsUpdate = true;
+                }
+            };
+
+            // 依序嘗試讀取 textures/{id}.jpeg、.jpg 與 .png
+            textureLoader.load(
+                `textures/${id}.jpeg`,
+                configureTex,
+                undefined,
+                () => {
+                    textureLoader.load(
+                        `textures/${id}.jpg`,
+                        configureTex,
+                        undefined,
+                        () => {
+                            textureLoader.load(
+                                `textures/${id}.png`,
+                                configureTex,
+                                undefined,
+                                () => {
+                                    // 三者皆未找到時記錄為 null，維持原本的程式生成模型與色澤
+                                    customTextureCache.set(id, null);
+                                    mat.color.copy(fallbackBaseCol);
+                                }
+                            );
+                        }
+                    );
+                }
+            );
         }
 
         function createRockProceduralTexture(type, baseHex) {
@@ -1087,6 +1270,9 @@
                 geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 
                 const isFacetedCrystal = !d.shape.startsWith('tool_');
+                this.proceduralTex = tex;
+                this.proceduralBaseCol = baseCol.clone();
+
                 const mat = new THREE.MeshStandardMaterial({
                     color: baseCol,
                     map: tex,
@@ -1097,6 +1283,11 @@
                     opacity: d.opacity || 1.0,
                     flatShading: isFacetedCrystal
                 });
+
+                // 若為礦石或岩石，自動嘗試從 textures/ 資料夾載入對應自訂貼圖
+                if (isFacetedCrystal) {
+                    applySpecimenTexture(mat, d, baseCol, tex);
+                }
 
                 this.mesh = new THREE.Mesh(geo, mat);
                 this.mesh.castShadow = true;
@@ -1322,6 +1513,28 @@
         // ============================================================================
         // 4. 刻刮互動與 3D 碎屑飛濺引擎 (依礦石材質與硬度差距產生寬凹陷或細銳白痕刻溝)
         // ============================================================================
+        function getSpecimenEffectiveChipColor(spec) {
+            const id = spec.data.id;
+            const isFineSharp = spec.data.carveStyle === 'fine_sharp';
+
+            // 若目前開啟顯示貼圖，且該礦石有載入貼圖並成功取得貼圖主色調，則碎片與粉末跟隨貼圖色彩
+            if (showTextures && customTextureCache.get(id) && customTextureAvgColorCache.has(id)) {
+                const texCol = new THREE.Color(customTextureAvgColorCache.get(id));
+                if (isFineSharp && id !== 'hematite') {
+                    // 硬質結晶細刮磨粉呈現「貼圖原色微混白晶粉」的自然色澤
+                    return texCol.lerp(new THREE.Color(0xffffff), 0.42).getHex();
+                }
+                return texCol.getHex();
+            }
+
+            // 未開啟貼圖或無貼圖時，跟隨 3D 模型本身顏色（硬質結晶微混白粉、軟礦與模型同色）
+            const modelCol = spec.proceduralBaseCol ? spec.proceduralBaseCol.clone() : new THREE.Color(spec.data.color);
+            if (isFineSharp && id !== 'hematite') {
+                return modelCol.lerp(new THREE.Color(0xffffff), 0.48).getHex();
+            }
+            return modelCol.getHex();
+        }
+
         function handle3DScratch(toolSpec, targetSpec, scratchDir) {
             const hTool = toolSpec.data.hardness;
             const hTarget = targetSpec.data.hardness;
@@ -1348,7 +1561,7 @@
                 targetSpec.applyMaterialWearAt(contactPoint, scratchDir, diff);
 
                 const isFineSharp = targetSpec.data.carveStyle === 'fine_sharp';
-                const chipColor = (isFineSharp && targetSpec.data.id !== 'hematite') ? 0xffffff : targetSpec.data.coreColor;
+                const chipColor = getSpecimenEffectiveChipColor(targetSpec);
                 const chipCount = Math.min(14, (isFineSharp ? 3 : 5) + Math.round(diff * 1.3));
                 spawnFlyingChips(contactPoint, chipColor, chipCount, isFineSharp ? 'powder' : 'chunk');
                 playAsmrScratch(toolSpec.data, targetSpec.data, true, diff, lastDragSpeed);
@@ -1449,6 +1662,7 @@
                 examBar.classList.remove('hidden');
                 examBar.classList.add('flex');
                 drawer.classList.add('hidden');
+                document.getElementById('drawer-reopen-tab').classList.add('hidden');
                 promptCard.classList.remove('hidden');
                 helperPill.classList.add('hidden');
                 hardnessBtn.classList.add('hidden');
@@ -1468,6 +1682,9 @@
                 examBar.classList.add('hidden');
                 examBar.classList.remove('flex');
                 drawer.classList.remove('hidden');
+                if (isDrawerCollapsed) {
+                    document.getElementById('drawer-reopen-tab').classList.remove('hidden');
+                }
                 promptCard.classList.add('hidden');
                 helperPill.classList.remove('hidden');
                 hardnessBtn.classList.remove('hidden');
@@ -1562,23 +1779,20 @@
         // ============================================================================
         function toggleCabinetDrawer() {
             isDrawerCollapsed = !isDrawerCollapsed;
-            const list = document.getElementById('cabinet-items');
-            const toggleText = document.getElementById('drawer-toggle-text');
             const drawer = document.getElementById('cabinet-drawer');
+            const reopenTab = document.getElementById('drawer-reopen-tab');
 
             if (isDrawerCollapsed) {
-                list.classList.add('hidden');
-                drawer.classList.remove('md:w-64');
-                drawer.classList.add('md:w-48');
-                toggleText.textContent = '展開 ▲';
+                drawer.classList.remove('md:w-64', 'md:border-r', 'border-t');
+                drawer.classList.add('w-0', 'md:w-0', 'h-0', 'md:h-auto', '-translate-x-full', 'opacity-0', 'pointer-events-none');
+                if (!isExamMode) reopenTab.classList.remove('hidden');
             } else {
-                list.classList.remove('hidden');
-                drawer.classList.remove('md:w-48');
-                drawer.classList.add('md:w-64');
-                toggleText.textContent = '收合 ▼';
+                drawer.classList.remove('w-0', 'md:w-0', 'h-0', 'md:h-auto', '-translate-x-full', 'opacity-0', 'pointer-events-none');
+                drawer.classList.add('md:w-64', 'md:border-r', 'border-t');
+                reopenTab.classList.add('hidden');
             }
             playSound('tap');
-            setTimeout(onWindowResize, 220);
+            setTimeout(onWindowResize, 310);
         }
 
         function toggleInfoCard() {

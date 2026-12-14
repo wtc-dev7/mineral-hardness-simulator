@@ -1,0 +1,2045 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>3D 礦物硬度與刻刮檢驗模擬實驗室</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+            -webkit-touch-callout: none;
+            touch-action: none;
+            overflow: hidden;
+            background-color: #0c0a09;
+        }
+
+        .btn-tactile {
+            transition: transform 0.1s ease, background-color 0.15s ease;
+        }
+        .btn-tactile:active {
+            transform: scale(0.95);
+        }
+
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="h-screen w-screen flex flex-col text-stone-100">
+
+    <!-- 頂部極簡功能列 -->
+    <header class="bg-stone-900/95 border-b border-stone-700/80 px-3 md:px-5 py-2 flex items-center justify-between z-20 shadow-md shrink-0 gap-2">
+        <!-- 三大標本與工具櫃分頁 -->
+        <div id="cabinet-tabs" class="flex items-center gap-1 bg-stone-800/90 p-1 rounded-xl border border-stone-700">
+            <button id="tab-mohs" onclick="switchCabinet('mohs')" class="btn-tactile px-2.5 md:px-3 py-1.5 rounded-lg text-xs md:text-sm font-bold bg-amber-600 text-white shadow">
+                莫氏 1–10 礦物
+            </button>
+            <button id="tab-common" onclick="switchCabinet('common')" class="btn-tactile px-2.5 md:px-3 py-1.5 rounded-lg text-xs md:text-sm font-bold text-stone-300 hover:text-white">
+                常見礦物岩石
+            </button>
+            <button id="tab-tools" onclick="switchCabinet('tools')" class="btn-tactile px-2.5 md:px-3 py-1.5 rounded-lg text-xs md:text-sm font-bold text-stone-300 hover:text-white">
+                檢驗工具
+            </button>
+        </div>
+
+        <!-- 考試模式專屬頂部狀態列 (預設隱藏) -->
+        <div id="exam-header-bar" class="hidden items-center gap-2.5">
+            <span class="px-3 py-1 rounded-full bg-amber-950 border border-amber-500 text-amber-300 text-xs md:text-sm font-black">
+                隨堂測驗模式
+            </span>
+            <span class="text-xs md:text-sm font-bold text-stone-200">
+                得分：<span id="exam-score-val" class="text-emerald-400 font-mono text-base">0</span> / <span id="exam-total-val" class="font-mono">0</span>
+            </span>
+        </div>
+
+        <!-- 右側互動輔助與 3D 視角控制 -->
+        <div class="flex items-center gap-1.5 md:gap-2">
+            <button id="exam-mode-btn" onclick="toggleExamMode()" class="btn-tactile bg-emerald-600 hover:bg-emerald-500 text-white text-xs md:text-sm font-bold px-2.5 md:px-3 py-1.5 rounded-xl shadow">
+                考試模式
+            </button>
+            <button onclick="brushAllPowders()" class="btn-tactile bg-stone-800 hover:bg-stone-700 text-amber-300 border border-stone-600 text-xs md:text-sm font-bold px-2.5 md:px-3 py-1.5 rounded-xl">
+                毛刷清粉
+            </button>
+            <button id="toggle-hardness-btn" onclick="toggleHardnessReveal()" class="btn-tactile bg-indigo-600 hover:bg-indigo-500 text-white text-xs md:text-sm font-bold px-2.5 md:px-3 py-1.5 rounded-xl shadow">
+                硬度提示：開
+            </button>
+            <button onclick="resetCameraView()" class="btn-tactile bg-stone-800 hover:bg-stone-700 text-stone-200 text-xs font-bold px-2.5 py-1.5 rounded-xl border border-stone-600" title="重置 3D 觀察視角">
+                重置視角
+            </button>
+            <button id="reset-workspace-btn" onclick="clearWorkspace()" class="btn-tactile bg-rose-600 hover:bg-rose-500 text-white text-xs md:text-sm font-bold px-2.5 md:px-3 py-1.5 rounded-xl shadow">
+                重置工作檯
+            </button>
+        </div>
+    </header>
+
+    <!-- 主實驗工作區 -->
+    <div class="flex-1 flex flex-col md:flex-row relative overflow-hidden">
+        
+        <!-- 礦物與檢驗工具櫃 (可折疊收合抽屜面板，考試模式時隱藏) -->
+        <aside id="cabinet-drawer" class="bg-stone-900/95 border-t md:border-t-0 md:border-r border-stone-700/80 md:w-64 flex flex-col z-10 order-2 md:order-1 shrink-0 transition-all duration-200">
+            <button id="drawer-toggle-btn" onclick="toggleCabinetDrawer()" class="w-full px-3 py-1.5 bg-stone-800/95 hover:bg-stone-700/90 border-b border-stone-700/80 flex items-center justify-between text-xs font-bold text-stone-300 shrink-0">
+                <span id="drawer-title-label">莫氏硬度標準礦物 (1–10)</span>
+                <span id="drawer-toggle-text" class="text-amber-400">收合 ▼</span>
+            </button>
+            <div id="cabinet-items" class="p-2 md:p-3 flex md:flex-col gap-2 overflow-x-auto md:overflow-y-auto no-scrollbar max-h-40 md:max-h-full">
+                <!-- 由 JS 動態生成標本與工具卡片 -->
+            </div>
+        </aside>
+
+        <!-- 中央 3D 互動地質檢驗工作檯 -->
+        <main id="canvas-container" class="flex-1 relative order-1 md:order-2 overflow-hidden bg-stone-950">
+            <canvas id="three-canvas" class="block w-full h-full"></canvas>
+
+            <!-- 考試模式題目與下一題面板 (僅考試模式顯示) -->
+            <div id="exam-prompt-card" class="hidden absolute top-3 left-1/2 -translate-x-1/2 bg-stone-900/95 backdrop-blur-md border-2 border-amber-500/90 rounded-2xl px-4 py-2.5 shadow-2xl z-20 flex flex-col items-center gap-2 max-w-[92%]">
+                <div class="text-xs md:text-base font-black text-white text-center" id="exam-question-text">
+                    請互相刻刮兩顆礦石，並將「較硬」的那顆拖進前方的綠色指定框！
+                </div>
+                <div id="exam-feedback-row" class="hidden items-center gap-3">
+                    <span id="exam-feedback-msg" class="text-xs md:text-sm font-bold"></span>
+                    <button onclick="nextExamQuestion()" class="btn-tactile px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-stone-950 font-black text-xs shadow">
+                        下一題 →
+                    </button>
+                </div>
+            </div>
+
+            <!-- 頂部浮動即時反應橫幅 -->
+            <div id="reaction-banner" class="absolute top-3 left-1/2 -translate-x-1/2 bg-stone-900/92 border border-amber-500/80 text-amber-300 px-4 py-1.5 rounded-full text-xs md:text-sm font-bold shadow-xl opacity-0 pointer-events-none transition-opacity duration-200 z-10 whitespace-nowrap">
+            </div>
+
+            <!-- 左上角操作提示膠囊 -->
+            <div id="helper-pill" class="absolute top-3 left-3 bg-stone-900/80 backdrop-blur border border-stone-700/80 rounded-xl px-3 py-1.5 text-[11px] text-stone-300 pointer-events-none hidden sm:block">
+                軟礦受刮產生 <span class="text-amber-400 font-bold">寬深凹陷</span> · 硬質晶體/玻璃受刮產生 <span class="text-sky-400 font-bold">細銳白痕刻溝</span> · 雙指縮放
+            </div>
+
+            <!-- 右下角即時刻刮檢驗報告卡 (深色背景高對比 + 可折疊收合 + 丟棄選中標本) -->
+            <div id="info-card" class="absolute bottom-3 right-3 bg-stone-950/95 backdrop-blur-md border border-stone-700/90 text-stone-100 rounded-2xl w-[285px] md:w-[335px] shadow-2xl transition-all z-10 overflow-hidden">
+                <div class="w-full px-3 py-2 bg-stone-900 flex items-center justify-between gap-1.5 border-b border-stone-700/80">
+                    <button onclick="toggleInfoCard()" class="flex items-center gap-2 min-w-0 flex-1 text-left">
+                        <span class="font-bold text-xs md:text-sm text-amber-400 truncate" id="selected-item-name">未選取標本</span>
+                        <span id="hardness-badge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-stone-800 border border-stone-600 text-stone-300 shrink-0">莫氏硬度 —</span>
+                    </button>
+                    <button id="delete-selected-btn" onclick="deleteSelectedSpecimen()" class="btn-tactile px-2 py-0.5 rounded-lg bg-rose-950/90 hover:bg-rose-800 border border-rose-500/60 text-rose-200 text-[11px] font-bold shrink-0 hidden" title="丟棄目前選中的標本">
+                        丟棄
+                    </button>
+                    <button onclick="toggleInfoCard()" class="text-[11px] font-bold text-stone-400 hover:text-white px-1 shrink-0" id="info-card-toggle-text">
+                        收合 ▼
+                    </button>
+                </div>
+
+                <div id="info-card-body" class="px-3.5 py-2.5">
+                    <div class="text-xs text-stone-300 leading-relaxed" id="item-desc-text">
+                        點選標本櫃新增礦石或工具，按住一顆在另一顆表面來回摩擦，觀察依材質與硬度差距而異的凹陷與細銳白痕刻溝！
+                    </div>
+
+                    <div id="scratch-log-box" class="mt-2 pt-2 border-t border-stone-700/80 text-[11px] font-mono space-y-1">
+                        <div class="flex justify-between text-amber-300">
+                            <span>刻損材質特性：</span>
+                            <span id="luster-val">—</span>
+                        </div>
+                        <div class="flex justify-between text-sky-300">
+                            <span>條痕粉末色：</span>
+                            <span id="streak-val">—</span>
+                        </div>
+                        <div class="flex justify-between text-rose-300">
+                            <span>表面減損狀態：</span>
+                            <span id="scratch-count-val">完整無刮痕</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- 頂部短提示膠囊 -->
+    <div id="toast-msg" class="fixed top-14 left-1/2 -translate-x-1/2 bg-stone-900/95 text-white border border-amber-400/80 px-4 py-1.5 rounded-full shadow-2xl text-xs md:text-sm font-bold opacity-0 pointer-events-none transition-opacity duration-300 z-50">
+    </div>
+
+    <script>
+        /**
+         * ============================================================================
+         * 3D 礦物硬度與刻刮檢驗模擬實驗室
+         * 支援：依礦石材質的真實體積減損雕刻（軟礦寬凹陷 vs 硬質細銳白痕刻溝）、硬度差威力放大、隨堂考試模式
+         * ============================================================================
+         */
+
+        const container = document.getElementById('canvas-container');
+        const canvas = document.getElementById('three-canvas');
+
+        // 實驗室狀態
+        let specimens3D = [];
+        let flyingChips = [];
+        let tableDebris = []; // 桌上持久殘留的碎片與礦物粉末堆
+        let selectedUid = null;
+        let currentCabinet = 'mohs';
+        let showHardness = true;
+        let isDrawerCollapsed = false;
+        let isInfoCardCollapsed = false;
+        let nextUid = 1;
+
+        // 考試模式狀態
+        let isExamMode = false;
+        let examTargetType = 'harder';
+        let examScore = 0;
+        let examTotal = 0;
+        let examAnswered = false;
+        let examZoneGroup = null;
+        let examZoneRing = null;
+        const EXAM_ZONE_POS = new THREE.Vector3(0, 0, 2.75);
+
+        // Three.js 核心物件
+        let scene, camera, renderer, raycaster;
+        let benchMesh, selectionRing;
+        let trashBinGroup, trashLidMesh, trashRingMesh;
+        const TRASH_POS = new THREE.Vector3(5.6, 0, -3.6);
+        let isHoveringTrash = false;
+
+        let camSpherical = { radius: 13.8, theta: 0.0, phi: 0.72 };
+        let camTarget = new THREE.Vector3(0, 0.4, 0.2);
+
+        // 拖曳與視角控制狀態
+        let draggingSpec = null;
+        let dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.65);
+        let dragOffset = new THREE.Vector3();
+        let lastContactPos = new THREE.Vector3();
+        let lastScratchDir = new THREE.Vector3(1, 0, 0);
+        let scratchDistanceAcc = 0;
+        let lastDragSpeed = 1.0;
+
+        // 多點觸控狀態
+        let activePointers = new Map();
+        let isOrbiting = false;
+        let lastOrbitPos = { x: 0, y: 0 };
+        let initialPinchDist = 0;
+        let initialPinchRadius = 13.8;
+
+        // 擬真 ASMR 材質觸覺音效合成器 (依礦石/工具材質、刮削速度與硬度差距動態變化)
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        function createNoiseBuffer(durationSec, decayFactor) {
+            const sampleRate = audioCtx.sampleRate;
+            const length = Math.max(1, Math.floor(sampleRate * durationSec));
+            const buffer = audioCtx.createBuffer(1, length, sampleRate);
+            const data = buffer.getChannelData(0);
+            for (let i = 0; i < length; i++) {
+                const env = Math.exp(-i / (length * decayFactor));
+                // 混合白噪音與微顆粒脈衝，營造脆裂顆粒感
+                const grit = Math.random() < 0.18 ? (Math.random() * 2 - 1) * 1.4 : (Math.random() * 2 - 1) * 0.7;
+                data[i] = grit * env;
+            }
+            return buffer;
+        }
+
+        function playAsmrScratch(toolData, targetData, isSuccess, diff = 0, speed = 1.0) {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const now = audioCtx.currentTime;
+            const speedNorm = Math.max(0.6, Math.min(2.2, speed));
+            const diffNorm = Math.max(0, Math.min(9, diff));
+
+            if (!isSuccess) {
+                // 未刮傷：若是無釉瓷板則產生極具 ASMR 感的乾爽陶瓷摩擦聲；否則為滑過或軟礦磨粉聲
+                const isPorcelain = targetData.id === 'streak_plate';
+                const dur = isPorcelain ? 0.11 : 0.085;
+                const src = audioCtx.createBufferSource();
+                src.buffer = createNoiseBuffer(dur, isPorcelain ? 0.55 : 0.45);
+
+                const filter = audioCtx.createBiquadFilter();
+                filter.type = 'bandpass';
+                filter.frequency.setValueAtTime(isPorcelain ? (2100 + Math.random() * 500) : (950 + Math.random() * 350), now);
+                filter.Q.setValueAtTime(isPorcelain ? 3.2 : 1.6, now);
+
+                const gain = audioCtx.createGain();
+                gain.gain.setValueAtTime(isPorcelain ? 0.22 : 0.14, now);
+                gain.gain.exponentialRampToValueAtTime(0.005, now + dur);
+
+                src.connect(filter);
+                filter.connect(gain);
+                gain.connect(audioCtx.destination);
+                src.start(now);
+                return;
+            }
+
+            const style = targetData.carveStyle || 'fine_sharp';
+            const isGlass = targetData.id === 'glass_plate' || targetData.id === 'obsidian';
+            const isMetal = targetData.shape.startsWith('tool_') && !isGlass && targetData.id !== 'streak_plate' && targetData.id !== 'fingernail'
+                || targetData.id === 'pyrite' || targetData.id === 'hematite';
+
+            if (style === 'wide_soft') {
+                // 1. 軟礦酥脆刮削 ASMR (滑石/石膏/石墨/黑雲母)：低中頻粉質沙沙聲 + 細微脆裂顆粒感
+                const dur = 0.095;
+                const src = audioCtx.createBufferSource();
+                src.buffer = createNoiseBuffer(dur, 0.48);
+
+                const lp = audioCtx.createBiquadFilter();
+                lp.type = 'bandpass';
+                lp.frequency.setValueAtTime((950 + diffNorm * 75) * (0.85 + speedNorm * 0.15) + Math.random() * 250, now);
+                lp.Q.setValueAtTime(1.4, now);
+
+                const gain = audioCtx.createGain();
+                gain.gain.setValueAtTime(Math.min(0.32, 0.18 + diffNorm * 0.015), now);
+                gain.gain.exponentialRampToValueAtTime(0.005, now + dur);
+
+                src.connect(lp);
+                lp.connect(gain);
+                gain.connect(audioCtx.destination);
+                src.start(now);
+            } else if (isGlass) {
+                // 2. 玻璃/黑曜岩尖銳刻劃 ASMR：高頻清脆「滋──」刻玻璃微裂聲 + 玻璃泛音共鳴
+                const dur = 0.09;
+                const src = audioCtx.createBufferSource();
+                src.buffer = createNoiseBuffer(dur, 0.32);
+
+                const hp = audioCtx.createBiquadFilter();
+                hp.type = 'bandpass';
+                hp.frequency.setValueAtTime(4800 + diffNorm * 220 + Math.random() * 900, now);
+                hp.Q.setValueAtTime(4.8, now);
+
+                const gain = audioCtx.createGain();
+                gain.gain.setValueAtTime(Math.min(0.28, 0.15 + diffNorm * 0.015), now);
+                gain.gain.exponentialRampToValueAtTime(0.004, now + dur);
+
+                src.connect(hp);
+                hp.connect(gain);
+                gain.connect(audioCtx.destination);
+                src.start(now);
+
+                // 疊加極細微玻璃高頻泛音
+                const ring = audioCtx.createOscillator();
+                const ringGain = audioCtx.createGain();
+                ring.type = 'sine';
+                ring.frequency.setValueAtTime(5600 + Math.random() * 1400, now);
+                ringGain.gain.setValueAtTime(0.035, now);
+                ringGain.gain.exponentialRampToValueAtTime(0.001, now + 0.045);
+                ring.connect(ringGain);
+                ringGain.connect(audioCtx.destination);
+                ring.start(now);
+                ring.stop(now + 0.045);
+            } else if (isMetal) {
+                // 3. 金屬礦物/銅幣刮痕 ASMR：金屬摩擦嘶響 + 短促金屬共鳴泛音
+                const dur = 0.085;
+                const src = audioCtx.createBufferSource();
+                src.buffer = createNoiseBuffer(dur, 0.35);
+
+                const bp = audioCtx.createBiquadFilter();
+                bp.type = 'bandpass';
+                bp.frequency.setValueAtTime(3100 + Math.random() * 700, now);
+                bp.Q.setValueAtTime(3.5, now);
+
+                const gain = audioCtx.createGain();
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.005, now + dur);
+
+                src.connect(bp);
+                bp.connect(gain);
+                gain.connect(audioCtx.destination);
+                src.start(now);
+
+                const metalOsc = audioCtx.createOscillator();
+                const metalGain = audioCtx.createGain();
+                metalOsc.type = 'triangle';
+                metalOsc.frequency.setValueAtTime(2400 + Math.random() * 600, now);
+                metalGain.gain.setValueAtTime(0.045, now);
+                metalGain.gain.exponentialRampToValueAtTime(0.001, now + 0.05);
+                metalOsc.connect(metalGain);
+                metalGain.connect(audioCtx.destination);
+                metalOsc.start(now);
+                metalOsc.stop(now + 0.05);
+            } else {
+                // 4. 晶體礦物刻刮 ASMR (石英/螢石/黃玉/剛玉/長石/方解石)：清脆結晶微裂聲 + 晶體清響
+                const dur = 0.085;
+                const src = audioCtx.createBufferSource();
+                src.buffer = createNoiseBuffer(dur, 0.3);
+
+                const bp = audioCtx.createBiquadFilter();
+                bp.type = 'bandpass';
+                bp.frequency.setValueAtTime(3400 + diffNorm * 180 + Math.random() * 800, now);
+                bp.Q.setValueAtTime(3.0, now);
+
+                const gain = audioCtx.createGain();
+                gain.gain.setValueAtTime(Math.min(0.28, 0.16 + diffNorm * 0.014), now);
+                gain.gain.exponentialRampToValueAtTime(0.004, now + dur);
+
+                src.connect(bp);
+                bp.connect(gain);
+                gain.connect(audioCtx.destination);
+                src.start(now);
+
+                // 晶體清脆微響
+                const chime = audioCtx.createOscillator();
+                const chimeGain = audioCtx.createGain();
+                chime.type = 'sine';
+                chime.frequency.setValueAtTime(3800 + targetData.hardness * 220 + Math.random() * 500, now);
+                chimeGain.gain.setValueAtTime(0.03, now);
+                chimeGain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+                chime.connect(chimeGain);
+                chimeGain.connect(audioCtx.destination);
+                chime.start(now);
+                chime.stop(now + 0.04);
+            }
+        }
+
+        function playSound(type) {
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+            const now = audioCtx.currentTime;
+
+            if (type === 'brush') {
+                // 毛刷掃過木桌的 ASMR 刷毛沙沙聲
+                const dur = 0.22;
+                const src = audioCtx.createBufferSource();
+                src.buffer = createNoiseBuffer(dur, 0.65);
+
+                const bp = audioCtx.createBiquadFilter();
+                bp.type = 'bandpass';
+                bp.frequency.setValueAtTime(1600, now);
+                bp.frequency.exponentialRampToValueAtTime(2800, now + dur);
+                bp.Q.setValueAtTime(1.5, now);
+
+                const gain = audioCtx.createGain();
+                gain.gain.setValueAtTime(0.2, now);
+                gain.gain.exponentialRampToValueAtTime(0.005, now + dur);
+
+                src.connect(bp);
+                bp.connect(gain);
+                gain.connect(audioCtx.destination);
+                src.start(now);
+            } else if (type === 'success') {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(523.25, now);
+                osc.frequency.setValueAtTime(659.25, now + 0.08);
+                osc.frequency.setValueAtTime(783.99, now + 0.16);
+                gain.gain.setValueAtTime(0.16, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.32);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.32);
+            } else if (type === 'wrong') {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(210, now);
+                osc.frequency.linearRampToValueAtTime(140, now + 0.22);
+                gain.gain.setValueAtTime(0.15, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.22);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.22);
+            } else if (type === 'trash') {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(340, now);
+                osc.frequency.exponentialRampToValueAtTime(110, now + 0.14);
+                gain.gain.setValueAtTime(0.16, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.14);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.14);
+            } else if (type === 'tap') {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(420, now);
+                osc.frequency.exponentialRampToValueAtTime(260, now + 0.06);
+                gain.gain.setValueAtTime(0.11, now);
+                gain.gain.exponentialRampToValueAtTime(0.01, now + 0.06);
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+                osc.start(now);
+                osc.stop(now + 0.06);
+            }
+        }
+
+        let bannerTimeout = null;
+        function showReactionBanner(text, isSuccess = true) {
+            if (isExamMode) return;
+            const el = document.getElementById('reaction-banner');
+            el.textContent = text;
+            el.className = isSuccess
+                ? 'absolute top-3 left-1/2 -translate-x-1/2 bg-emerald-950/92 border border-emerald-400 text-emerald-200 px-4 py-1.5 rounded-full text-xs md:text-sm font-bold shadow-xl transition-opacity duration-200 z-10 whitespace-nowrap'
+                : 'absolute top-3 left-1/2 -translate-x-1/2 bg-amber-950/92 border border-amber-400 text-amber-200 px-4 py-1.5 rounded-full text-xs md:text-sm font-bold shadow-xl transition-opacity duration-200 z-10 whitespace-nowrap';
+            el.style.opacity = '1';
+            clearTimeout(bannerTimeout);
+            bannerTimeout = setTimeout(() => { el.style.opacity = '0'; }, 1800);
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast-msg');
+            toast.textContent = msg;
+            toast.classList.remove('opacity-0');
+            setTimeout(() => toast.classList.add('opacity-0'), 2200);
+        }
+
+        // ============================================================================
+        // 1. 礦物與檢驗工具完整資料庫
+        // carveStyle: 'wide_soft' (軟質寬凹陷) | 'medium_trough' (中軟中等刻槽) | 'fine_sharp' (硬質細銳V型減損白痕刻溝)
+        // ============================================================================
+        const SPECIMEN_CATALOG = {
+            mohs: [
+                {
+                    id: 'talc', name: '1. 滑石', enName: 'Talc', hardness: 1.0, carveStyle: 'wide_soft',
+                    category: '莫氏標準 #1', luster: '珍珠 / 油脂光澤', streakColor: '#f8fafc', streakName: '白色',
+                    color: 0xe7e5e4, coreColor: 0xffffff, roughness: 0.42, metalness: 0.05, shape: 'layered_rock',
+                    desc: '自然界最軟礦物，質地滑膩極易磨損，指甲 (2.5) 即可輕鬆在表面刮出寬深凹洞！'
+                },
+                {
+                    id: 'gypsum', name: '2. 石膏', enName: 'Gypsum', hardness: 2.0, carveStyle: 'wide_soft',
+                    category: '莫氏標準 #2', luster: '玻璃 / 絲絹光澤', streakColor: '#f8fafc', streakName: '白色',
+                    color: 0xf5f5f4, coreColor: 0xffffff, roughness: 0.25, metalness: 0.05, opacity: 0.9, shape: 'tabular_crystal',
+                    desc: '白色半透明板狀晶體，質軟易刮損，指甲 (2.5) 即可在表面壓刻出凹陷刮痕。'
+                },
+                {
+                    id: 'calcite', name: '3. 方解石', enName: 'Calcite', hardness: 3.0, carveStyle: 'medium_trough',
+                    category: '莫氏標準 #3', luster: '玻璃光澤', streakColor: '#f8fafc', streakName: '白色',
+                    color: 0xfef3c7, coreColor: 0xffffff, roughness: 0.16, metalness: 0.05, opacity: 0.86, shape: 'rhombohedron',
+                    desc: '斜方六面體（菱面體）解理晶體，指甲刮不動，一圓銅幣 (3.5) 可在表面刻出中等凹槽。'
+                },
+                {
+                    id: 'fluorite', name: '4. 螢石', enName: 'Fluorite', hardness: 4.0, carveStyle: 'fine_sharp',
+                    category: '莫氏標準 #4', luster: '玻璃光澤', streakColor: '#f8fafc', streakName: '白色',
+                    color: 0x9333ea, coreColor: 0xe9d5ff, roughness: 0.14, metalness: 0.08, opacity: 0.88, shape: 'octahedron',
+                    desc: '紫色透明八面體晶體，較緻密堅硬，被鐵釘 (4.5) 刻劃時會留下細而銳利的白色減損刻溝。'
+                },
+                {
+                    id: 'apatite', name: '5. 磷灰石', enName: 'Apatite', hardness: 5.0, carveStyle: 'fine_sharp',
+                    category: '莫氏標準 #5', luster: '玻璃 / 亞樹脂光澤', streakColor: '#f8fafc', streakName: '白色',
+                    color: 0x0d9488, coreColor: 0x99f6e4, roughness: 0.18, metalness: 0.08, opacity: 0.9, shape: 'hex_prism',
+                    desc: '藍綠色六方柱狀晶體，受玻璃片 (5.5) 或石英 (7) 刻刮會減損出細銳的白色刻溝。'
+                },
+                {
+                    id: 'orthoclase', name: '6. 正長石', enName: 'Orthoclase', hardness: 6.0, carveStyle: 'fine_sharp',
+                    category: '莫氏標準 #6', luster: '玻璃光澤', streakColor: '#f8fafc', streakName: '白色',
+                    color: 0xfda4af, coreColor: 0xffe4e6, roughness: 0.3, metalness: 0.05, shape: 'block_cleavage',
+                    desc: '肉紅色直角解理塊狀晶體，受鋼製小刀 (6.5) 刻刮時會留下細銳的白色減損刮溝。'
+                },
+                {
+                    id: 'quartz', name: '7. 石英', enName: 'Quartz', hardness: 7.0, carveStyle: 'fine_sharp',
+                    category: '莫氏標準 #7', luster: '玻璃光澤', streakColor: '#f8fafc', streakName: '白色',
+                    color: 0xe0f2fe, coreColor: 0xffffff, roughness: 0.1, metalness: 0.1, opacity: 0.84, shape: 'quartz_spire',
+                    desc: '六方柱尖頂水晶，質地緻密堅硬，僅受黃玉 (8) 以上刻劃才會留下極細銳的淺白刻痕。'
+                },
+                {
+                    id: 'topaz', name: '8. 黃玉', enName: 'Topaz', hardness: 8.0, carveStyle: 'fine_sharp',
+                    category: '莫氏標準 #8', luster: '玻璃光澤', streakColor: '#f8fafc', streakName: '白色',
+                    color: 0xf59e0b, coreColor: 0xfef08a, roughness: 0.1, metalness: 0.12, opacity: 0.88, shape: 'gem_prism',
+                    desc: '金黃色寶石級斜方柱晶體，受剛玉 (9) 或金剛石 (10) 刻劃會減損出銳利白色細溝。'
+                },
+                {
+                    id: 'corundum', name: '9. 剛玉', enName: 'Corundum', hardness: 9.0, carveStyle: 'fine_sharp',
+                    category: '莫氏標準 #9', luster: '玻璃 / 金剛光澤', streakColor: '#f8fafc', streakName: '白色',
+                    color: 0xe11d48, coreColor: 0xfecdd3, roughness: 0.12, metalness: 0.18, opacity: 0.9, shape: 'barrel_hex',
+                    desc: '紅寶石與藍寶石的礦物名稱，硬度高達 9，僅金剛石 (10) 能在其表面刻出細銳傷痕。'
+                },
+                {
+                    id: 'diamond', name: '10. 金剛石', enName: 'Diamond', hardness: 10.0, carveStyle: 'fine_sharp',
+                    category: '莫氏標準 #10', luster: '金剛光澤', streakColor: '#f8fafc', streakName: '無色/白色',
+                    color: 0xbae6fd, coreColor: 0xffffff, roughness: 0.04, metalness: 0.25, opacity: 0.86, shape: 'diamond_cut',
+                    desc: '自然界最堅硬的礦物（鑽石），可在所有礦物上刻出傷痕，唯有另一顆金剛石才能互相刻損！'
+                }
+            ],
+            common: [
+                {
+                    id: 'graphite', name: '石墨', enName: 'Graphite', hardness: 1.5, carveStyle: 'wide_soft',
+                    category: '常見礦物 · 鉛筆芯', luster: '金屬 / 土狀光澤', streakColor: '#1e293b', streakName: '灰黑色',
+                    color: 0x64748b, coreColor: 0xe2e8f0, roughness: 0.34, metalness: 0.42, shape: 'layered_rock',
+                    desc: '層狀純碳結構極軟 (1.5)，極易被刮出寬深凹槽，並在硬物或瓷板上留下灰黑色粉末。'
+                },
+                {
+                    id: 'biotite', name: '黑雲母', enName: 'Biotite', hardness: 2.5, carveStyle: 'wide_soft',
+                    category: '常見造岩礦物', luster: '珍珠 / 玻璃光澤', streakColor: '#d6d3d1', streakName: '灰白色',
+                    color: 0x57534e, coreColor: 0xd6d3d1, roughness: 0.24, metalness: 0.28, shape: 'mica_book',
+                    desc: '偽六邊形書本狀薄片疊層晶體，質軟易刮損，銅幣 (3.5) 與鐵釘 (4.5) 皆可壓刻出凹痕。'
+                },
+                {
+                    id: 'marble', name: '大理岩', enName: 'Marble', hardness: 3.2, carveStyle: 'medium_trough',
+                    category: '常見變質岩', luster: '玻璃 / 珍珠光澤', streakColor: '#f8fafc', streakName: '白色',
+                    color: 0xf1f5f9, coreColor: 0xcbd5e1, roughness: 0.35, metalness: 0.05, shape: 'angular_rock', textureType: 'marble',
+                    desc: '白底帶灰脈的變質岩塊，主要由方解石結晶組成，銅幣與鐵釘皆可刻出凹陷刮槽。'
+                },
+                {
+                    id: 'obsidian', name: '黑曜岩', enName: 'Obsidian', hardness: 5.5, carveStyle: 'fine_sharp',
+                    category: '常見火山玻璃', luster: '玻璃光澤', streakColor: '#f8fafc', streakName: '白色',
+                    color: 0x334155, coreColor: 0xf8fafc, roughness: 0.14, metalness: 0.18, shape: 'angular_rock',
+                    desc: '天然火山黑玻璃，質地緻密，受鋼製小刀 (6.5) 刻劃時會減損出細而銳利的白色刮溝。'
+                },
+                {
+                    id: 'hematite', name: '赤鐵礦', enName: 'Hematite', hardness: 5.8, carveStyle: 'fine_sharp',
+                    category: '常見鐵礦石', luster: '金屬 / 暗淡光澤', streakColor: '#991b1b', streakName: '櫻桃紅棕色',
+                    color: 0x64748b, coreColor: 0xdc2626, roughness: 0.28, metalness: 0.55, shape: 'angular_rock',
+                    desc: '外表呈鐵灰色多面金屬礦塊，受鋼製小刀 (6.5) 刻刮時會在細銳刻溝內部露出櫻桃紅棕色礦芯！'
+                },
+                {
+                    id: 'pyrite', name: '黃鐵礦', enName: 'Pyrite', hardness: 6.3, carveStyle: 'fine_sharp',
+                    category: '常見礦物 · 愚人金', luster: '強金屬光澤', streakColor: '#1e293b', streakName: '綠黑色',
+                    color: 0xeab308, coreColor: 0xfef08a, roughness: 0.15, metalness: 0.9, shape: 'pyrite_cubes',
+                    desc: '俗稱「愚人金」，黃金色直角立方體晶簇，受石英 (7) 刻劃會減損出細銳的白色金屬刮溝。'
+                },
+                {
+                    id: 'granite', name: '花崗岩', enName: 'Granite', hardness: 6.5, carveStyle: 'fine_sharp',
+                    category: '常見火成岩', luster: '粒狀結晶光澤', streakColor: '#f8fafc', streakName: '白色',
+                    color: 0xd6d3d1, coreColor: 0xffffff, roughness: 0.52, metalness: 0.05, shape: 'angular_rock', textureType: 'granite',
+                    desc: '由石英、長石與黑雲母嵌合而成的火成岩塊，堅硬粗糙，受石英 (7) 或黃玉 (8) 刻刮會留下細銳白痕。'
+                }
+            ],
+            tools: [
+                {
+                    id: 'fingernail', name: '指甲', enName: 'Fingernail', hardness: 2.5, carveStyle: 'medium_trough',
+                    category: '野外基準工具', luster: '角質光澤', streakColor: '#f8fafc', streakName: '無條痕',
+                    color: 0xfdba74, coreColor: 0xffedd5, roughness: 0.35, metalness: 0.02, shape: 'tool_nail',
+                    desc: '莫氏硬度約 2.5，可刮凹滑石 (1) 與石膏 (2)，但刮不動方解石 (3)。'
+                },
+                {
+                    id: 'copper_coin', name: '一圓銅幣', enName: 'Copper Coin', hardness: 3.5, carveStyle: 'medium_trough',
+                    category: '野外基準工具', luster: '金屬光澤', streakColor: '#f8fafc', streakName: '無條痕',
+                    color: 0xd97706, coreColor: 0xfef3c7, roughness: 0.24, metalness: 0.85, shape: 'tool_coin',
+                    desc: '莫氏硬度約 3.5，可輕鬆刮凹方解石 (3)，但無法刮傷螢石 (4)。'
+                },
+                {
+                    id: 'iron_nail', name: '鐵釘', enName: 'Iron Nail', hardness: 4.5, carveStyle: 'fine_sharp',
+                    category: '野外基準工具', luster: '金屬光澤', streakColor: '#f8fafc', streakName: '無條痕',
+                    color: 0x94a3b8, coreColor: 0xe2e8f0, roughness: 0.28, metalness: 0.88, shape: 'tool_iron',
+                    desc: '莫氏硬度約 4.5，可刻傷螢石 (4)，但無法刮傷磷灰石 (5)。'
+                },
+                {
+                    id: 'glass_plate', name: '玻璃片', enName: 'Glass Plate', hardness: 5.5, carveStyle: 'fine_sharp',
+                    category: '野外基準工具', luster: '玻璃光澤', streakColor: '#f8fafc', streakName: '白色刮痕',
+                    color: 0x67e8f9, coreColor: 0xffffff, roughness: 0.08, metalness: 0.1, opacity: 0.58, shape: 'tool_glass',
+                    desc: '莫氏硬度約 5.5，受正長石 (6) 或石英 (7) 刻劃時表面會減損出細而銳利的白色刮溝！'
+                },
+                {
+                    id: 'steel_knife', name: '鋼製小刀', enName: 'Steel Knife', hardness: 6.5, carveStyle: 'fine_sharp',
+                    category: '野外基準工具', luster: '鋼鐵光澤', streakColor: '#f8fafc', streakName: '無條痕',
+                    color: 0xcbd5e1, coreColor: 0xffffff, roughness: 0.18, metalness: 0.92, shape: 'tool_knife',
+                    desc: '莫氏硬度約 6.5，可刻傷正長石 (6) 與玻璃片 (5.5)，但石英 (7) 刮不動。'
+                },
+                {
+                    id: 'streak_plate', name: '無釉瓷板 (條痕板)', enName: 'Streak Plate', hardness: 7.0, carveStyle: 'fine_sharp',
+                    category: '條痕檢驗工具', luster: '陶瓷霧面', streakColor: '#f8fafc', streakName: '顯現條痕粉末',
+                    color: 0xfafaf9, coreColor: 0xe7e5e4, roughness: 0.75, metalness: 0.02, shape: 'tool_porcelain',
+                    desc: '莫氏硬度約 7.0，軟於 7 的礦物在上面摩擦會磨出礦物真實顏色的「條痕粉末」。'
+                }
+            ]
+        };
+
+        // ============================================================================
+        // 2. 3D 場景、燈光、工作檯回收垃圾桶、考試區與相機初始化
+        // ============================================================================
+        function initThreeScene() {
+            scene = new THREE.Scene();
+            scene.background = new THREE.Color(0x110e0c);
+            scene.fog = new THREE.FogExp2(0x110e0c, 0.026);
+
+            const width = container.clientWidth;
+            const height = container.clientHeight;
+            camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 100);
+            updateCameraTransform();
+
+            renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true, powerPreference: 'high-performance' });
+            renderer.setSize(width, height);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+            renderer.shadowMap.enabled = true;
+            renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+            renderer.toneMapping = THREE.ACESFilmicToneMapping;
+            renderer.toneMappingExposure = 1.15;
+
+            raycaster = new THREE.Raycaster();
+
+            // 1. 實驗室三點式攝影棚燈光
+            const hemiLight = new THREE.HemisphereLight(0xfffbeb, 0x44403c, 0.95);
+            scene.add(hemiLight);
+
+            const mainSpot = new THREE.DirectionalLight(0xfff7ed, 1.45);
+            mainSpot.position.set(5, 11, 6);
+            mainSpot.castShadow = true;
+            mainSpot.shadow.mapSize.width = 2048;
+            mainSpot.shadow.mapSize.height = 2048;
+            mainSpot.shadow.camera.near = 2;
+            mainSpot.shadow.camera.far = 28;
+            const d = 9.0;
+            mainSpot.shadow.camera.left = -d;
+            mainSpot.shadow.camera.right = d;
+            mainSpot.shadow.camera.top = d;
+            const rimLight = new THREE.DirectionalLight(0x38bdf8, 0.65);
+            rimLight.position.set(-7, 6, -6);
+            scene.add(rimLight);
+
+            const frontFillLight = new THREE.DirectionalLight(0xfef3c7, 0.55);
+            frontFillLight.position.set(-4, 7, 8);
+            scene.add(frontFillLight);
+
+            // 2. 實木地質檢驗工作檯表面
+            const woodTex = createWorkbenchTexture();
+            const benchGeo = new THREE.BoxGeometry(22, 0.6, 15);
+            const benchMat = new THREE.MeshStandardMaterial({
+                map: woodTex,
+                roughness: 0.72,
+                metalness: 0.08
+            });
+            benchMesh = new THREE.Mesh(benchGeo, benchMat);
+            benchMesh.position.set(0, -0.3, 0);
+            benchMesh.receiveShadow = true;
+            scene.add(benchMesh);
+
+            // 3. 工作檯右上方「3D 標本回收垃圾桶」與前方「考試模式指定答案框」
+            buildTrashBin3D();
+            buildExamZone3D();
+
+            dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.65);
+
+            const ringGeo = new THREE.RingGeometry(1.18, 1.32, 48);
+            ringGeo.rotateX(-Math.PI / 2);
+            const ringMat = new THREE.MeshBasicMaterial({ color: 0xfbbf24, side: THREE.DoubleSide, transparent: true, opacity: 0.85 });
+            selectionRing = new THREE.Mesh(ringGeo, ringMat);
+            selectionRing.position.y = 0.015;
+            selectionRing.visible = false;
+            scene.add(selectionRing);
+        }
+
+        function buildTrashBin3D() {
+            trashBinGroup = new THREE.Group();
+            trashBinGroup.position.copy(TRASH_POS);
+
+            const ringGeo = new THREE.RingGeometry(1.15, 1.35, 36);
+            ringGeo.rotateX(-Math.PI / 2);
+            const ringMat = new THREE.MeshBasicMaterial({ color: 0xe11d48, side: THREE.DoubleSide, transparent: true, opacity: 0.55 });
+            trashRingMesh = new THREE.Mesh(ringGeo, ringMat);
+            trashRingMesh.position.y = 0.015;
+            trashBinGroup.add(trashRingMesh);
+
+            const bodyGeo = new THREE.CylinderGeometry(0.88, 0.72, 1.35, 24);
+            const bodyMat = new THREE.MeshStandardMaterial({ color: 0x3f3f46, roughness: 0.35, metalness: 0.75 });
+            const bodyMesh = new THREE.Mesh(bodyGeo, bodyMat);
+            bodyMesh.position.y = 0.675;
+            bodyMesh.castShadow = true;
+            bodyMesh.receiveShadow = true;
+            trashBinGroup.add(bodyMesh);
+
+            const stripeGeo = new THREE.CylinderGeometry(0.89, 0.86, 0.16, 24);
+            const stripeMat = new THREE.MeshStandardMaterial({ color: 0xe11d48, roughness: 0.4 });
+            const stripeMesh = new THREE.Mesh(stripeGeo, stripeMat);
+            stripeMesh.position.y = 1.15;
+            trashBinGroup.add(stripeMesh);
+
+            trashLidMesh = new THREE.Group();
+            trashLidMesh.position.set(0, 1.36, -0.85);
+
+            const lidGeo = new THREE.CylinderGeometry(0.92, 0.92, 0.12, 24);
+            const lidMat = new THREE.MeshStandardMaterial({ color: 0x52525b, roughness: 0.35, metalness: 0.8 });
+            const lidPlate = new THREE.Mesh(lidGeo, lidMat);
+            lidPlate.position.set(0, 0.06, 0.85);
+            lidPlate.castShadow = true;
+            trashLidMesh.add(lidPlate);
+
+            const handleGeo = new THREE.BoxGeometry(0.45, 0.14, 0.12);
+            const handleMesh = new THREE.Mesh(handleGeo, stripeMat);
+            handleMesh.position.set(0, 0.16, 0.85);
+            trashLidMesh.add(handleMesh);
+
+            trashBinGroup.add(trashLidMesh);
+
+            const trashLabel = createLabelSprite('回收丟棄桶', 'trash');
+            trashLabel.position.set(0, 1.95, 0);
+            trashBinGroup.add(trashLabel);
+
+            scene.add(trashBinGroup);
+        }
+
+        function buildExamZone3D() {
+            examZoneGroup = new THREE.Group();
+            examZoneGroup.position.copy(EXAM_ZONE_POS);
+            examZoneGroup.visible = false;
+
+            const padGeo = new THREE.CircleGeometry(1.48, 48);
+            padGeo.rotateX(-Math.PI / 2);
+            const padMat = new THREE.MeshBasicMaterial({ color: 0x10b981, transparent: true, opacity: 0.18 });
+            const padMesh = new THREE.Mesh(padGeo, padMat);
+            padMesh.position.y = 0.01;
+            examZoneGroup.add(padMesh);
+
+            const ringGeo = new THREE.RingGeometry(1.42, 1.62, 48);
+            ringGeo.rotateX(-Math.PI / 2);
+            const ringMat = new THREE.MeshBasicMaterial({ color: 0x34d399, side: THREE.DoubleSide, transparent: true, opacity: 0.9 });
+            examZoneRing = new THREE.Mesh(ringGeo, ringMat);
+            examZoneRing.position.y = 0.02;
+            examZoneGroup.add(examZoneRing);
+
+            const zoneLabel = createLabelSprite('將答案礦石放進此框', 'exam');
+            zoneLabel.position.set(0, 0.35, 1.75);
+            examZoneGroup.add(zoneLabel);
+
+            scene.add(examZoneGroup);
+        }
+
+        function createWorkbenchTexture() {
+            const c = document.createElement('canvas');
+            c.width = 512;
+            c.height = 512;
+            const g = c.getContext('2d');
+            g.fillStyle = '#29211b';
+            g.fillRect(0, 0, 512, 512);
+
+            for (let y = 0; y < 512; y += 2) {
+                const v = 34 + Math.sin(y * 0.05) * 6 + (Math.random() - 0.5) * 5;
+                g.fillStyle = `rgb(${v + 12}, ${v + 4}, ${v - 2})`;
+                g.fillRect(0, y, 512, 2);
+            }
+            g.strokeStyle = 'rgba(251, 191, 36, 0.08)';
+            g.lineWidth = 1;
+            for (let i = 0; i <= 512; i += 64) {
+                g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 512); g.stroke();
+                g.beginPath(); g.moveTo(0, i); g.lineTo(512, i); g.stroke();
+            }
+            const tex = new THREE.CanvasTexture(c);
+            tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+            tex.repeat.set(3, 2);
+            return tex;
+        }
+
+        function createRockProceduralTexture(type, baseHex) {
+            const c = document.createElement('canvas');
+            c.width = 256;
+            c.height = 256;
+            const g = c.getContext('2d');
+            const col = new THREE.Color(baseHex);
+            g.fillStyle = `#${col.getHexString()}`;
+            g.fillRect(0, 0, 256, 256);
+
+            if (type === 'granite') {
+                const specks = ['#1c1917', '#fda4af', '#ffffff', '#78716c'];
+                for (let i = 0; i < 650; i++) {
+                    g.fillStyle = specks[i % specks.length];
+                    g.beginPath();
+                    g.arc(Math.random() * 256, Math.random() * 256, 1.5 + Math.random() * 3.2, 0, Math.PI * 2);
+                    g.fill();
+                }
+            } else if (type === 'marble') {
+                g.strokeStyle = 'rgba(100, 116, 139, 0.35)';
+                for (let i = 0; i < 16; i++) {
+                    g.lineWidth = 1.5 + Math.random() * 3;
+                    g.beginPath();
+                    let x = Math.random() * 256, y = 0;
+                    g.moveTo(x, y);
+                    while (y < 256) {
+                        y += 24;
+                        x += (Math.random() - 0.5) * 32;
+                        g.lineTo(x, y);
+                    }
+                    g.stroke();
+                }
+            } else {
+                for (let i = 0; i < 400; i++) {
+                    g.fillStyle = i % 2 === 0 ? 'rgba(255,255,255,0.06)' : 'rgba(0,0,0,0.07)';
+                    g.fillRect(Math.random() * 256, Math.random() * 256, 4 + Math.random() * 8, 2 + Math.random() * 5);
+                }
+            }
+            return new THREE.CanvasTexture(c);
+        }
+
+        function updateCameraTransform() {
+            const sinPhi = Math.sin(camSpherical.phi);
+            camera.position.set(
+                camTarget.x + camSpherical.radius * sinPhi * Math.sin(camSpherical.theta),
+                camTarget.y + camSpherical.radius * Math.cos(camSpherical.phi),
+                camTarget.z + camSpherical.radius * sinPhi * Math.cos(camSpherical.theta)
+            );
+            camera.lookAt(camTarget);
+        }
+
+        function resetCameraView() {
+            camSpherical = { radius: 13.8, theta: 0.0, phi: 0.72 };
+            updateCameraTransform();
+            playSound('tap');
+        }
+
+        // ============================================================================
+        // 3. 3D 有稜有角結晶礦物與檢驗工具建構器 (支援依材質與硬度差之體積減損雕刻)
+        // ============================================================================
+        function projectOntoFacetPlanes(v, planes) {
+            for (let iter = 0; iter < 5; iter++) {
+                let maxExceed = 0;
+                for (let p = 0; p < planes.length; p++) {
+                    const pl = planes[p];
+                    const dot = v.x * pl.nx + v.y * pl.ny + v.z * pl.nz;
+                    if (dot > pl.d) {
+                        const exceed = dot - pl.d;
+                        v.x -= pl.nx * exceed;
+                        v.y -= pl.ny * exceed;
+                        v.z -= pl.nz * exceed;
+                        if (exceed > maxExceed) maxExceed = exceed;
+                    }
+                }
+                if (maxExceed < 1e-4) break;
+            }
+        }
+
+        function buildCrystalPlanes(shape, seedRand) {
+            const planes = [];
+            const jitter = () => (seedRand() - 0.5) * 0.14;
+
+            if (shape === 'rhombohedron') {
+                const skew = 0.34 + seedRand() * 0.08;
+                const dVal = 0.80 + seedRand() * 0.14;
+                planes.push(
+                    { nx: 1, ny: skew, nz: 0.15 + jitter(), d: dVal },
+                    { nx: -1, ny: -skew, nz: -0.15 + jitter(), d: dVal },
+                    { nx: 0.12 + jitter(), ny: skew, nz: 1, d: dVal },
+                    { nx: -0.12 + jitter(), ny: -skew, nz: -1, d: dVal },
+                    { nx: -0.22 + jitter(), ny: 1, nz: -0.22 + jitter(), d: 0.64 + seedRand() * 0.1 },
+                    { nx: 0, ny: -1, nz: 0, d: 0.45 }
+                );
+            } else if (shape === 'octahedron') {
+                const dirs = [
+                    [1, 1, 1], [-1, 1, 1], [1, 1, -1], [-1, 1, -1],
+                    [1, -0.7, 1], [-1, -0.7, 1], [1, -0.7, -1], [-1, -0.7, -1]
+                ];
+                dirs.forEach(dir => {
+                    const len = Math.hypot(dir[0], dir[1], dir[2]);
+                    planes.push({
+                        nx: dir[0] / len + jitter() * 0.3,
+                        ny: dir[1] / len,
+                        nz: dir[2] / len + jitter() * 0.3,
+                        d: (dir[1] > 0 ? 0.72 : 0.58) + seedRand() * 0.1
+                    });
+                });
+                planes.push({ nx: 0, ny: -1, nz: 0, d: 0.44 });
+            } else if (shape === 'hex_prism' || shape === 'barrel_hex') {
+                const rotOffset = seedRand() * Math.PI;
+                for (let k = 0; k < 6; k++) {
+                    const a = (k * Math.PI) / 3 + rotOffset;
+                    planes.push({
+                        nx: Math.cos(a),
+                        ny: shape === 'barrel_hex' ? (0.12 + seedRand() * 0.06) : jitter() * 0.3,
+                        nz: Math.sin(a),
+                        d: 0.78 + seedRand() * 0.12
+                    });
+                }
+                planes.push({ nx: jitter() * 0.4, ny: 1, nz: jitter() * 0.4, d: 0.82 + seedRand() * 0.14 }, { nx: 0, ny: -1, nz: 0, d: 0.48 });
+            } else if (shape === 'quartz_spire') {
+                const rotOffset = seedRand() * Math.PI;
+                for (let k = 0; k < 6; k++) {
+                    const a = (k * Math.PI) / 3 + rotOffset;
+                    const sideD = 0.72 + seedRand() * 0.12;
+                    planes.push({ nx: Math.cos(a), ny: 0, nz: Math.sin(a), d: sideD });
+                    planes.push({
+                        nx: Math.cos(a) * 0.72,
+                        ny: 0.69,
+                        nz: Math.sin(a) * 0.72,
+                        d: 0.88 + seedRand() * 0.14
+                    });
+                }
+                planes.push({ nx: 0, ny: -1, nz: 0, d: 0.48 });
+            } else if (shape === 'gem_prism') {
+                const rotOffset = seedRand() * Math.PI;
+                for (let k = 0; k < 8; k++) {
+                    const a = (k * Math.PI) / 4 + rotOffset;
+                    planes.push({ nx: Math.cos(a), ny: 0.08, nz: Math.sin(a), d: 0.78 + seedRand() * 0.1 });
+                    planes.push({ nx: Math.cos(a) * 0.65, ny: 0.76, nz: Math.sin(a) * 0.65, d: 0.86 + seedRand() * 0.12 });
+                }
+                planes.push({ nx: 0, ny: -1, nz: 0, d: 0.48 });
+            } else if (shape === 'diamond_cut') {
+                for (let k = 0; k < 8; k++) {
+                    const a = (k * Math.PI) / 4;
+                    planes.push({ nx: Math.cos(a), ny: 0.15, nz: Math.sin(a), d: 0.94 + seedRand() * 0.06 });
+                    planes.push({ nx: Math.cos(a) * 0.68, ny: 0.73, nz: Math.sin(a) * 0.68, d: 0.86 + seedRand() * 0.05 });
+                    planes.push({ nx: Math.cos(a) * 0.75, ny: -0.66, nz: Math.sin(a) * 0.75, d: 0.72 });
+                }
+                planes.push({ nx: 0, ny: 1, nz: 0, d: 0.80 }, { nx: 0, ny: -1, nz: 0, d: 0.46 });
+            } else if (shape === 'block_cleavage' || shape === 'tabular_crystal') {
+                const tiltX = shape === 'tabular_crystal' ? 0.22 : 0.05;
+                const hTop = shape === 'tabular_crystal' ? (0.42 + seedRand() * 0.08) : (0.72 + seedRand() * 0.12);
+                planes.push(
+                    { nx: 1, ny: tiltX + jitter(), nz: 0.08 + jitter(), d: 0.95 + seedRand() * 0.14 },
+                    { nx: -1, ny: -tiltX + jitter(), nz: -0.08 + jitter(), d: 0.95 + seedRand() * 0.14 },
+                    { nx: -0.08 + jitter(), ny: 0, nz: 1, d: 0.82 + seedRand() * 0.14 },
+                    { nx: 0.08 + jitter(), ny: 0, nz: -1, d: 0.82 + seedRand() * 0.14 },
+                    { nx: 0.06 + jitter(), ny: 1, nz: -0.05 + jitter(), d: hTop },
+                    { nx: 0, ny: -1, nz: 0, d: 0.45 }
+                );
+            } else if (shape === 'pyrite_cubes') {
+                planes.push(
+                    { nx: 1, ny: 0, nz: 0, d: 0.82 + seedRand() * 0.1 }, { nx: -1, ny: 0, nz: 0, d: 0.82 + seedRand() * 0.1 },
+                    { nx: 0, ny: 1, nz: 0, d: 0.72 + seedRand() * 0.12 }, { nx: 0, ny: -1, nz: 0, d: 0.48 },
+                    { nx: 0, ny: 0, nz: 1, d: 0.82 + seedRand() * 0.1 }, { nx: 0, ny: 0, nz: -1, d: 0.82 + seedRand() * 0.1 },
+                    { nx: 0.65, ny: 0.65, nz: 0.4, d: 0.92 + seedRand() * 0.12 }
+                );
+            } else if (shape === 'layered_rock' || shape === 'mica_book') {
+                const rotOffset = seedRand() * Math.PI;
+                for (let k = 0; k < 6; k++) {
+                    const a = (k * Math.PI) / 3 + rotOffset;
+                    planes.push({ nx: Math.cos(a), ny: 0.1 + jitter(), nz: Math.sin(a), d: 0.96 + seedRand() * 0.18 });
+                }
+                planes.push({ nx: 0.05 + jitter(), ny: 1, nz: -0.04 + jitter(), d: 0.42 + seedRand() * 0.1 }, { nx: 0, ny: -1, nz: 0, d: 0.38 });
+            } else {
+                const count = 11;
+                for (let idx = 0; idx < count; idx++) {
+                    const theta = (idx / count) * Math.PI * 2 + seedRand() * 0.45;
+                    const yDir = idx < 5 ? (0.15 + seedRand() * 0.25) : (0.55 + seedRand() * 0.35);
+                    const rHoriz = Math.sqrt(Math.max(0.05, 1 - yDir * yDir));
+                    planes.push({
+                        nx: Math.cos(theta) * rHoriz,
+                        ny: yDir,
+                        nz: Math.sin(theta) * rHoriz,
+                        d: 0.84 + seedRand() * 0.24
+                    });
+                }
+                planes.push({ nx: jitter() * 0.4, ny: 1, nz: jitter() * 0.4, d: 0.68 + seedRand() * 0.14 }, { nx: 0, ny: -1, nz: 0, d: 0.45 });
+            }
+            return planes;
+        }
+
+        class Specimen3D {
+            constructor(data, x, z, hideNameInExam = false) {
+                this.uid = 'spec3d_' + (nextUid++);
+                this.data = data;
+                this.hideNameInExam = hideNameInExam;
+                this.group = new THREE.Group();
+                this.group.position.set(x, 0, z);
+
+                this.wearDepthMm = 0;    // 物理刻損減損深度 (mm)
+                this.powderDots = [];    // 軟礦磨損粉末層
+
+                this.buildMesh();
+                scene.add(this.group);
+            }
+
+            buildMesh() {
+                const d = this.data;
+                const tex = createRockProceduralTexture(d.textureType || 'default', d.color);
+
+                const seedRand = () => Math.random();
+                const baseCol = new THREE.Color(d.color);
+                if (!d.shape.startsWith('tool_')) {
+                    baseCol.offsetHSL((seedRand() - 0.5) * 0.025, (seedRand() - 0.5) * 0.08, (seedRand() - 0.5) * 0.06);
+                }
+
+                let geo;
+                let baseHeight = 1.05;
+
+                // 提高網格細分度，使「細銳白痕刻溝」與「寬軟凹陷」皆能真實減損表面幾何
+                if (d.shape === 'tool_porcelain' || d.shape === 'tool_glass') {
+                    geo = new THREE.BoxGeometry(2.3, 0.26, 1.65, 68, 4, 52);
+                    baseHeight = 0.26;
+                } else if (d.shape === 'tool_coin') {
+                    geo = new THREE.CylinderGeometry(0.85, 0.85, 0.16, 48, 2);
+                    baseHeight = 0.16;
+                } else if (d.shape === 'tool_iron') {
+                    geo = new THREE.CylinderGeometry(0.14, 0.18, 2.1, 20, 16);
+                    geo.rotateZ(Math.PI / 2);
+                    baseHeight = 0.32;
+                } else if (d.shape === 'tool_knife') {
+                    geo = new THREE.BoxGeometry(2.2, 0.18, 0.55, 36, 2, 12);
+                    baseHeight = 0.24;
+                } else if (d.shape === 'tool_nail') {
+                    geo = new THREE.CylinderGeometry(0.55, 0.65, 0.35, 32, 4);
+                    baseHeight = 0.35;
+                } else {
+                    geo = new THREE.SphereGeometry(1.2, 72, 54);
+                    const planes = buildCrystalPlanes(d.shape, seedRand);
+                    const posAttr = geo.attributes.position;
+                    const v = new THREE.Vector3();
+
+                    const sx = 0.9 + seedRand() * 0.24;
+                    const sy = 0.88 + seedRand() * 0.26;
+                    const sz = 0.9 + seedRand() * 0.24;
+
+                    for (let i = 0; i < posAttr.count; i++) {
+                        v.fromBufferAttribute(posAttr, i);
+                        projectOntoFacetPlanes(v, planes);
+                        v.set(v.x * sx, v.y * sy, v.z * sz);
+
+                        if (d.shape === 'layered_rock' || d.shape === 'mica_book') {
+                            const step = Math.floor((v.y + 0.5) * 7) * 0.025;
+                            v.x += step;
+                            v.z -= step * 0.6;
+                        }
+
+                        if (v.y < -0.42) v.y = -0.42;
+                        v.y += 0.42;
+                        posAttr.setXYZ(i, v.x, v.y, v.z);
+                    }
+                }
+
+                if (d.shape.startsWith('tool_')) {
+                    geo.translate(0, baseHeight / 2, 0);
+                }
+
+                geo.computeVertexNormals();
+
+                const posCount = geo.attributes.position.count;
+                const colors = new Float32Array(posCount * 3);
+                for (let i = 0; i < posCount; i++) {
+                    colors[i * 3] = 1.0;
+                    colors[i * 3 + 1] = 1.0;
+                    colors[i * 3 + 2] = 1.0;
+                }
+                geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+
+                const isFacetedCrystal = !d.shape.startsWith('tool_');
+                const mat = new THREE.MeshStandardMaterial({
+                    color: baseCol,
+                    map: tex,
+                    vertexColors: true,
+                    roughness: d.roughness,
+                    metalness: d.metalness,
+                    transparent: d.opacity ? true : false,
+                    opacity: d.opacity || 1.0,
+                    flatShading: isFacetedCrystal
+                });
+
+                this.mesh = new THREE.Mesh(geo, mat);
+                this.mesh.castShadow = true;
+                this.mesh.receiveShadow = true;
+                this.mesh.userData.specUid = this.uid;
+                if (isFacetedCrystal) {
+                    this.mesh.rotation.y = seedRand() * Math.PI * 2;
+                }
+                this.group.add(this.mesh);
+
+                if (d.shape === 'pyrite_cubes') {
+                    const subScale = 0.55 + seedRand() * 0.25;
+                    const subCubeGeo = new THREE.BoxGeometry(subScale, subScale, subScale);
+                    const subCube = new THREE.Mesh(subCubeGeo, mat);
+                    subCube.position.set(0.38 + seedRand() * 0.15, 0.65, 0.28 + seedRand() * 0.15);
+                    subCube.rotation.set(0.2 + seedRand() * 0.2, seedRand() * 1.5, -0.2);
+                    subCube.castShadow = true;
+                    subCube.userData.specUid = this.uid;
+                    this.group.add(subCube);
+                }
+
+                if (d.shape === 'tool_knife') {
+                    const handleGeo = new THREE.BoxGeometry(1.15, 0.26, 0.62);
+                    const handleMat = new THREE.MeshStandardMaterial({ color: 0xb91c1c, roughness: 0.4 });
+                    const handle = new THREE.Mesh(handleGeo, handleMat);
+                    handle.position.set(-0.65, 0.14, 0);
+                    handle.castShadow = true;
+                    handle.userData.specUid = this.uid;
+                    this.group.add(handle);
+                } else if (d.shape === 'tool_iron') {
+                    const headGeo = new THREE.CylinderGeometry(0.28, 0.28, 0.1, 16);
+                    headGeo.rotateZ(Math.PI / 2);
+                    const head = new THREE.Mesh(headGeo, mat);
+                    head.position.set(-1.05, 0.16, 0);
+                    head.userData.specUid = this.uid;
+                    this.group.add(head);
+                }
+
+                this.updateLabel();
+            }
+
+            getDisplayLabelText() {
+                if (this.hideNameInExam) {
+                    return this.examCodeName || '未知礦石';
+                }
+                return `${this.data.name}${showHardness ? ` [H:${this.data.hardness}]` : ''}`;
+            }
+
+            updateLabel() {
+                if (this.labelSprite) this.group.remove(this.labelSprite);
+                this.labelSprite = createLabelSprite(this.getDisplayLabelText());
+                this.labelSprite.position.set(0, 1.52, 0);
+                this.group.add(this.labelSprite);
+            }
+
+            /**
+             * 依礦石本身材質特性與「硬度差距 (hardnessDiff)」進行真實頂點體積減損：
+             * - wide_soft (滑石/石膏/石墨/黑雲母)：寬而深的軟質凹陷坑洞，硬度差越大凹洞越寬越深
+             * - medium_trough (方解石/大理岩/銅幣)：中等寬度的晶面磨損溝槽
+             * - fine_sharp (螢石/長石/石英/黃玉/剛玉/玻璃/黑曜岩/赤鐵礦/黃鐵礦)：極細、銳利的 V 型減損線性白痕，硬度差越大刻得越深、白痕越鮮明
+             */
+            applyMaterialWearAt(worldHitPoint, worldDir, hardnessDiff) {
+                const localHit = this.mesh.worldToLocal(worldHitPoint.clone());
+                const worldEnd = worldHitPoint.clone().add(worldDir);
+                const localEnd = this.mesh.worldToLocal(worldEnd);
+                const localDir = localEnd.sub(localHit);
+                localDir.y = 0;
+                if (localDir.lengthSq() < 1e-6) {
+                    localDir.set(1, 0, 0);
+                } else {
+                    localDir.normalize();
+                }
+
+                const style = this.data.carveStyle || 'fine_sharp';
+                const posAttr = this.mesh.geometry.attributes.position;
+                const colAttr = this.mesh.geometry.attributes.color;
+                const coreColor = new THREE.Color(this.data.coreColor);
+
+                // 依材質決定刻痕寬度、長度延伸與單次減損深度（隨硬度差 hardnessDiff 顯著增強）
+                const diffNorm = Math.max(0, Math.min(9, hardnessDiff));
+                let halfWidth, halfLength, stepDepth, colorIntensity;
+                if (style === 'wide_soft') {
+                    halfWidth = Math.min(0.62, 0.22 + diffNorm * 0.045);
+                    halfLength = halfWidth * 1.18;
+                    stepDepth = Math.min(0.16, 0.025 + diffNorm * 0.016);
+                    colorIntensity = Math.min(0.95, 0.55 + diffNorm * 0.05);
+                } else if (style === 'medium_trough') {
+                    halfWidth = Math.min(0.32, 0.11 + diffNorm * 0.024);
+                    halfLength = 0.25 + diffNorm * 0.012;
+                    stepDepth = Math.min(0.11, 0.018 + diffNorm * 0.011);
+                    colorIntensity = Math.min(0.96, 0.6 + diffNorm * 0.045);
+                } else {
+                    // fine_sharp：極細、銳利的線性減損刻痕，硬度差越大刻得越深、白痕越明顯
+                    halfWidth = 0.062 + diffNorm * 0.003;
+                    halfLength = 0.28 + diffNorm * 0.015;
+                    stepDepth = Math.min(0.085, 0.014 + diffNorm * 0.0085);
+                    colorIntensity = Math.min(1.0, 0.72 + diffNorm * 0.04);
+                }
+
+                // 細刮痕混入明顯白色磨砂痕跡（保留赤鐵礦等特殊條痕礦物之原礦芯色）
+                const hasDistinctCore = (this.data.id === 'hematite');
+                const scratchTint = hasDistinctCore
+                    ? coreColor.clone().lerp(new THREE.Color(0xffffff), 0.35)
+                    : coreColor.clone().lerp(new THREE.Color(0xffffff), 0.88);
+
+                let modified = false;
+                const v = new THREE.Vector3();
+
+                for (let i = 0; i < posAttr.count; i++) {
+                    v.fromBufferAttribute(posAttr, i);
+                    if (v.y <= 0.04) continue;
+
+                    const dx = v.x - localHit.x;
+                    const dz = v.z - localHit.z;
+
+                    // 投影至沿刻劃方向 (along) 與垂直刻劃方向 (perp)
+                    const along = Math.abs(dx * localDir.x + dz * localDir.z);
+                    const perp = Math.abs(-dx * localDir.z + dz * localDir.x);
+
+                    if (along < halfLength && perp < halfWidth) {
+                        const alongFactor = Math.cos((along / halfLength) * (Math.PI / 2));
+                        let perpFactor;
+                        if (style === 'fine_sharp') {
+                            // 銳利 V 型剖面減損，邊緣清晰不圓鈍
+                            perpFactor = Math.pow(1 - perp / halfWidth, 1.25);
+                        } else {
+                            // 軟質圓弧凹陷剖面
+                            const c = Math.cos((perp / halfWidth) * (Math.PI / 2));
+                            perpFactor = c * c;
+                        }
+
+                        const sink = stepDepth * alongFactor * perpFactor;
+                        const nextY = Math.max(0.025, v.y - sink);
+
+                        if (v.y - nextY > 0.0004) {
+                            posAttr.setY(i, nextY);
+                            modified = true;
+
+                            // 刻損凹槽內部露出明顯白色磨痕（與礦石本身形成鮮明對比）
+                            const blend = Math.min(1.0, Math.pow(alongFactor * perpFactor, 0.55) * colorIntensity);
+                            const r = colAttr.getX(i) * (1 - blend) + (scratchTint.r * 1.85) * blend;
+                            const g = colAttr.getY(i) * (1 - blend) + (scratchTint.g * 1.85) * blend;
+                            const b = colAttr.getZ(i) * (1 - blend) + (scratchTint.b * 1.85) * blend;
+                            colAttr.setXYZ(i, Math.min(2.4, r), Math.min(2.4, g), Math.min(2.4, b));
+                        }
+                    }
+                }
+
+                if (modified) {
+                    posAttr.needsUpdate = true;
+                    colAttr.needsUpdate = true;
+                    this.mesh.geometry.computeVertexNormals();
+                    this.wearDepthMm = Number((this.wearDepthMm + stepDepth * 14).toFixed(2));
+                }
+            }
+
+            depositPowderAt(worldHitPoint, streakHex) {
+                const localHit = this.group.worldToLocal(worldHitPoint.clone());
+                const dotGeo = new THREE.SphereGeometry(0.03 + Math.random() * 0.018, 6, 6);
+                dotGeo.scale(1, 0.35, 1);
+                const dotMat = new THREE.MeshBasicMaterial({ color: streakHex });
+                const dot = new THREE.Mesh(dotGeo, dotMat);
+                dot.position.set(
+                    localHit.x + (Math.random() - 0.5) * 0.14,
+                    Math.max(0.06, localHit.y + 0.015),
+                    localHit.z + (Math.random() - 0.5) * 0.14
+                );
+                this.group.add(dot);
+                this.powderDots.push(dot);
+
+                if (this.powderDots.length > 180) {
+                    const oldest = this.powderDots.shift();
+                    this.group.remove(oldest);
+                }
+            }
+
+            clearPowders() {
+                this.powderDots.forEach(dot => this.group.remove(dot));
+                this.powderDots = [];
+            }
+        }
+
+        function createLabelSprite(text, mode = 'normal') {
+            const c = document.createElement('canvas');
+            c.width = 360;
+            c.height = 64;
+            const g = c.getContext('2d');
+
+            let bg = 'rgba(28, 25, 23, 0.85)';
+            let border = 'rgba(251, 191, 36, 0.6)';
+            let txtCol = '#fef3c7';
+            if (mode === 'trash') {
+                bg = 'rgba(136, 19, 55, 0.9)';
+                border = 'rgba(251, 113, 133, 0.85)';
+                txtCol = '#ffe4e6';
+            } else if (mode === 'exam') {
+                bg = 'rgba(6, 78, 59, 0.92)';
+                border = 'rgba(52, 211, 153, 0.9)';
+                txtCol = '#d1fae5';
+            }
+
+            g.fillStyle = bg;
+            g.beginPath();
+            g.roundRect(12, 10, 336, 44, 22);
+            g.fill();
+            g.strokeStyle = border;
+            g.lineWidth = 2;
+            g.stroke();
+
+            g.fillStyle = txtCol;
+            g.font = 'bold 21px "Noto Sans TC", sans-serif';
+            g.textAlign = 'center';
+            g.textBaseline = 'middle';
+            g.fillText(text, 180, 33);
+
+            const tex = new THREE.CanvasTexture(c);
+            const mat = new THREE.SpriteMaterial({ map: tex, depthTest: false });
+            const sprite = new THREE.Sprite(mat);
+            sprite.scale.set(2.45, 0.44, 1);
+            return sprite;
+        }
+
+        // ============================================================================
+        // 4. 刻刮互動與 3D 碎屑飛濺引擎 (依礦石材質與硬度差距產生寬凹陷或細銳白痕刻溝)
+        // ============================================================================
+        function handle3DScratch(toolSpec, targetSpec, scratchDir) {
+            const hTool = toolSpec.data.hardness;
+            const hTarget = targetSpec.data.hardness;
+
+            const origin = new THREE.Vector3(
+                (toolSpec.group.position.x + targetSpec.group.position.x) * 0.5 + (Math.random() - 0.5) * 0.16,
+                2.5,
+                (toolSpec.group.position.z + targetSpec.group.position.z) * 0.5 + (Math.random() - 0.5) * 0.16
+            );
+            raycaster.set(origin, new THREE.Vector3(0, -1, 0));
+            const hits = raycaster.intersectObject(targetSpec.mesh, false);
+
+            let contactPoint = new THREE.Vector3(
+                (toolSpec.group.position.x + targetSpec.group.position.x) * 0.5,
+                0.55,
+                (toolSpec.group.position.z + targetSpec.group.position.z) * 0.5
+            );
+            if (hits.length > 0) {
+                contactPoint = hits[0].point;
+            }
+
+            if (hTool >= hTarget) {
+                const diff = hTool - hTarget;
+                targetSpec.applyMaterialWearAt(contactPoint, scratchDir, diff);
+
+                const isFineSharp = targetSpec.data.carveStyle === 'fine_sharp';
+                const chipColor = (isFineSharp && targetSpec.data.id !== 'hematite') ? 0xffffff : targetSpec.data.coreColor;
+                const chipCount = Math.min(14, (isFineSharp ? 3 : 5) + Math.round(diff * 1.3));
+                spawnFlyingChips(contactPoint, chipColor, chipCount, isFineSharp ? 'powder' : 'chunk');
+                playAsmrScratch(toolSpec.data, targetSpec.data, true, diff, lastDragSpeed);
+
+                const powerTag = diff >= 4 ? '（硬度差極大・深度劇烈減損）' : (diff >= 1.5 ? '（明顯減損）' : '（微幅刮痕）');
+                const wearDesc = isFineSharp ? '刻出細銳白痕' : '刮出軟質凹洞';
+                showReactionBanner(`${wearDesc}${powerTag}！${toolSpec.data.name} (H:${hTool}) ≥ ${targetSpec.data.name} (H:${hTarget})`, true);
+
+                if (selectedUid === targetSpec.uid) {
+                    updateInfoCard(targetSpec);
+                }
+            } else {
+                for (let i = 0; i < 3; i++) {
+                    targetSpec.depositPowderAt(contactPoint, toolSpec.data.streakColor);
+                }
+                spawnFlyingChips(contactPoint, toolSpec.data.streakColor, 4, 'powder');
+                playAsmrScratch(toolSpec.data, targetSpec.data, false, 0, lastDragSpeed);
+                const msg = targetSpec.data.id === 'streak_plate'
+                    ? `留下「${toolSpec.data.streakName}」條痕粉末`
+                    : `刮不動！僅磨下「${toolSpec.data.name}」的${toolSpec.data.streakName}粉末`;
+                showReactionBanner(msg, false);
+            }
+        }
+
+        function spawnFlyingChips(pos, colorHex, count, debrisKind = 'chunk') {
+            const geo = debrisKind === 'powder'
+                ? new THREE.OctahedronGeometry(0.022, 0)
+                : new THREE.DodecahedronGeometry(0.036, 0);
+            const mat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.55 });
+            for (let i = 0; i < count; i++) {
+                const chip = new THREE.Mesh(geo, mat);
+                chip.position.copy(pos);
+                chip.position.y += 0.08;
+                scene.add(chip);
+                flyingChips.push({
+                    mesh: chip,
+                    colorHex: colorHex,
+                    debrisKind: debrisKind,
+                    vx: (Math.random() - 0.5) * 0.11,
+                    vy: 0.04 + Math.random() * 0.065,
+                    vz: (Math.random() - 0.5) * 0.11
+                });
+            }
+        }
+
+        function addSettledTableDebris(x, z, colorHex, debrisKind) {
+            const isPowder = debrisKind === 'powder';
+            const size = isPowder ? (0.022 + Math.random() * 0.018) : (0.034 + Math.random() * 0.026);
+            const geo = isPowder
+                ? new THREE.CylinderGeometry(size * 0.4, size * 1.35, size * 0.45, 7)
+                : new THREE.DodecahedronGeometry(size, 0);
+            const mat = new THREE.MeshStandardMaterial({
+                color: colorHex,
+                roughness: isPowder ? 0.85 : 0.45,
+                flatShading: true
+            });
+            const mesh = new THREE.Mesh(geo, mat);
+            mesh.position.set(x, isPowder ? size * 0.22 : size * 0.55, z);
+            mesh.rotation.set(
+                isPowder ? 0 : Math.random() * Math.PI,
+                Math.random() * Math.PI * 2,
+                isPowder ? 0 : Math.random() * Math.PI
+            );
+            mesh.receiveShadow = true;
+            scene.add(mesh);
+            tableDebris.push(mesh);
+
+            // 限制桌上總碎片上限以維持流暢效能（提高上限確保點擊毛刷前完整保留）
+            if (tableDebris.length > 2500) {
+                const oldest = tableDebris.shift();
+                scene.remove(oldest);
+            }
+        }
+
+        function clearAllTableDebris() {
+            tableDebris.forEach(m => scene.remove(m));
+            tableDebris = [];
+        }
+
+        // ============================================================================
+        // 5. 隨機考試模式引擎 (隱藏硬度，出現兩個隨機礦物，拖進指定框作答)
+        // ============================================================================
+        function toggleExamMode() {
+            isExamMode = !isExamMode;
+            const btn = document.getElementById('exam-mode-btn');
+            const tabs = document.getElementById('cabinet-tabs');
+            const examBar = document.getElementById('exam-header-bar');
+            const drawer = document.getElementById('cabinet-drawer');
+            const promptCard = document.getElementById('exam-prompt-card');
+            const helperPill = document.getElementById('helper-pill');
+            const hardnessBtn = document.getElementById('toggle-hardness-btn');
+            const resetBtn = document.getElementById('reset-workspace-btn');
+
+            if (isExamMode) {
+                btn.textContent = '退出考試';
+                btn.className = 'btn-tactile bg-amber-600 hover:bg-amber-500 text-white text-xs md:text-sm font-bold px-2.5 md:px-3 py-1.5 rounded-xl shadow';
+                tabs.classList.add('hidden');
+                examBar.classList.remove('hidden');
+                examBar.classList.add('flex');
+                drawer.classList.add('hidden');
+                promptCard.classList.remove('hidden');
+                helperPill.classList.add('hidden');
+                hardnessBtn.classList.add('hidden');
+                resetBtn.classList.add('hidden');
+                trashBinGroup.visible = false;
+                examZoneGroup.visible = true;
+
+                examScore = 0;
+                examTotal = 0;
+                document.getElementById('exam-score-val').textContent = '0';
+                document.getElementById('exam-total-val').textContent = '0';
+                nextExamQuestion();
+            } else {
+                btn.textContent = '考試模式';
+                btn.className = 'btn-tactile bg-emerald-600 hover:bg-emerald-500 text-white text-xs md:text-sm font-bold px-2.5 md:px-3 py-1.5 rounded-xl shadow';
+                tabs.classList.remove('hidden');
+                examBar.classList.add('hidden');
+                examBar.classList.remove('flex');
+                drawer.classList.remove('hidden');
+                promptCard.classList.add('hidden');
+                helperPill.classList.remove('hidden');
+                hardnessBtn.classList.remove('hidden');
+                resetBtn.classList.remove('hidden');
+                trashBinGroup.visible = true;
+                examZoneGroup.visible = false;
+                clearWorkspace();
+            }
+            playSound('tap');
+            setTimeout(onWindowResize, 50);
+        }
+
+        function nextExamQuestion() {
+            specimens3D.forEach(s => scene.remove(s.group));
+            specimens3D = [];
+            flyingChips.forEach(c => scene.remove(c.mesh));
+            flyingChips = [];
+            clearAllTableDebris();
+            examAnswered = false;
+            document.getElementById('exam-feedback-row').classList.add('hidden');
+            document.getElementById('exam-feedback-row').classList.remove('flex');
+
+            const pool = [...SPECIMEN_CATALOG.mohs, ...SPECIMEN_CATALOG.common];
+            const idxA = Math.floor(Math.random() * pool.length);
+            let idxB = Math.floor(Math.random() * pool.length);
+            while (pool[idxB].hardness === pool[idxA].hardness) {
+                idxB = Math.floor(Math.random() * pool.length);
+            }
+
+            examTargetType = Math.random() < 0.5 ? 'harder' : 'softer';
+            const qText = examTargetType === 'harder'
+                ? '題目：請互相刻刮兩顆礦石，將「較硬」的那顆拖進綠色指定框！'
+                : '題目：請互相刻刮兩顆礦石，將「較軟」的那顆拖進綠色指定框！';
+            document.getElementById('exam-question-text').textContent = qText;
+
+            const specA = new Specimen3D(pool[idxA], -2.1, -0.55, true);
+            specA.examCodeName = '甲礦石 (?)';
+            specA.updateLabel();
+
+            const specB = new Specimen3D(pool[idxB], 2.1, -0.55, true);
+            specB.examCodeName = '乙礦石 (?)';
+            specB.updateLabel();
+
+            specimens3D.push(specA, specB);
+            selectSpecimen(specA);
+            resetCameraView();
+        }
+
+        function evaluateExamDrop(droppedSpec) {
+            if (!isExamMode || examAnswered || specimens3D.length < 2) return;
+            const otherSpec = specimens3D.find(s => s.uid !== droppedSpec.uid);
+            if (!otherSpec) return;
+
+            examAnswered = true;
+            examTotal += 1;
+
+            const isCorrect = examTargetType === 'harder'
+                ? (droppedSpec.data.hardness > otherSpec.data.hardness)
+                : (droppedSpec.data.hardness < otherSpec.data.hardness);
+
+            specimens3D.forEach(s => {
+                s.hideNameInExam = false;
+                if (s.labelSprite) s.group.remove(s.labelSprite);
+                s.labelSprite = createLabelSprite(`${s.data.name} [H:${s.data.hardness}]`);
+                s.labelSprite.position.set(0, 1.52, 0);
+                s.group.add(s.labelSprite);
+            });
+            updateInfoCard(droppedSpec);
+
+            const fbRow = document.getElementById('exam-feedback-row');
+            const fbMsg = document.getElementById('exam-feedback-msg');
+            fbRow.classList.remove('hidden');
+            fbRow.classList.add('flex');
+
+            if (isCorrect) {
+                examScore += 1;
+                playSound('success');
+                fbMsg.className = 'text-xs md:text-sm font-bold text-emerald-300';
+                fbMsg.textContent = `答對了！${droppedSpec.data.name} (H:${droppedSpec.data.hardness}) vs ${otherSpec.data.name} (H:${otherSpec.data.hardness})`;
+            } else {
+                playSound('wrong');
+                fbMsg.className = 'text-xs md:text-sm font-bold text-rose-300';
+                fbMsg.textContent = `答錯囉！${droppedSpec.data.name} 是 H:${droppedSpec.data.hardness}，另一顆 ${otherSpec.data.name} 是 H:${otherSpec.data.hardness}`;
+            }
+
+            document.getElementById('exam-score-val').textContent = String(examScore);
+            document.getElementById('exam-total-val').textContent = String(examTotal);
+        }
+
+        // ============================================================================
+        // 6. UI 控制、標本櫃渲染與丟棄回收邏輯
+        // ============================================================================
+        function toggleCabinetDrawer() {
+            isDrawerCollapsed = !isDrawerCollapsed;
+            const list = document.getElementById('cabinet-items');
+            const toggleText = document.getElementById('drawer-toggle-text');
+            const drawer = document.getElementById('cabinet-drawer');
+
+            if (isDrawerCollapsed) {
+                list.classList.add('hidden');
+                drawer.classList.remove('md:w-64');
+                drawer.classList.add('md:w-48');
+                toggleText.textContent = '展開 ▲';
+            } else {
+                list.classList.remove('hidden');
+                drawer.classList.remove('md:w-48');
+                drawer.classList.add('md:w-64');
+                toggleText.textContent = '收合 ▼';
+            }
+            playSound('tap');
+            setTimeout(onWindowResize, 220);
+        }
+
+        function toggleInfoCard() {
+            isInfoCardCollapsed = !isInfoCardCollapsed;
+            const body = document.getElementById('info-card-body');
+            const toggleText = document.getElementById('info-card-toggle-text');
+            if (isInfoCardCollapsed) {
+                body.classList.add('hidden');
+                toggleText.textContent = '展開 ▲';
+            } else {
+                body.classList.remove('hidden');
+                toggleText.textContent = '收合 ▼';
+            }
+            playSound('tap');
+        }
+
+        function switchCabinet(tab) {
+            currentCabinet = tab;
+            if (isDrawerCollapsed) toggleCabinetDrawer();
+
+            const tabs = ['mohs', 'common', 'tools'];
+            const titles = {
+                mohs: '莫氏硬度標準礦物 (1–10)',
+                common: '生活中常見礦物與岩石',
+                tools: '野外地質檢驗常用工具'
+            };
+
+            tabs.forEach(t => {
+                const btn = document.getElementById('tab-' + t);
+                btn.className = (t === tab)
+                    ? 'btn-tactile px-2.5 md:px-3 py-1.5 rounded-lg text-xs md:text-sm font-bold bg-amber-600 text-white shadow'
+                    : 'btn-tactile px-2.5 md:px-3 py-1.5 rounded-lg text-xs md:text-sm font-bold text-stone-300 hover:text-white';
+            });
+            document.getElementById('drawer-title-label').textContent = titles[tab];
+            renderCabinet();
+        }
+
+        function renderCabinet() {
+            const listEl = document.getElementById('cabinet-items');
+            listEl.innerHTML = '';
+            const items = SPECIMEN_CATALOG[currentCabinet];
+
+            items.forEach(item => {
+                const btn = document.createElement('button');
+                btn.className = 'btn-tactile bg-stone-800/90 hover:bg-stone-700 active:bg-stone-600 border border-stone-600/90 rounded-xl p-2 flex items-center gap-2.5 shrink-0 md:shrink text-left min-w-[162px] md:min-w-0';
+                btn.onclick = () => addSpecimen3D(item);
+
+                const hexStr = '#' + item.color.toString(16).padStart(6, '0');
+                const swatch = document.createElement('div');
+                swatch.className = 'w-9 h-9 rounded-lg shrink-0 border border-white/25 shadow-inner flex items-center justify-center relative overflow-hidden';
+                swatch.style.background = `radial-gradient(circle at 30% 30%, #ffffff55, ${hexStr} 65%, #00000088)`;
+                swatch.innerHTML = `<span class="text-[10px] font-black text-white drop-shadow">${showHardness ? 'H' + item.hardness : '?'}</span>`;
+
+                const textWrap = document.createElement('div');
+                textWrap.className = 'overflow-hidden flex-1';
+                const hTag = showHardness ? ` · H${item.hardness}` : '';
+                textWrap.innerHTML = `
+                    <div class="font-bold text-xs md:text-sm text-white truncate">${item.name}</div>
+                    <div class="text-[10px] text-amber-300/90 truncate">${item.category}${hTag}</div>
+                `;
+
+                btn.appendChild(swatch);
+                btn.appendChild(textWrap);
+                listEl.appendChild(btn);
+            });
+        }
+
+        function addSpecimen3D(itemData) {
+            if (specimens3D.length >= 6) {
+                showToast('工作檯最多同時擺放 6 個標本（可先拖至右上方垃圾桶丟棄）');
+                return;
+            }
+            const angle = (specimens3D.length * 1.15) + Math.random() * 0.3;
+            const r = specimens3D.length === 0 ? 0 : 2.3;
+            const spec = new Specimen3D(itemData, Math.cos(angle) * r, Math.sin(angle) * r);
+            specimens3D.push(spec);
+            selectSpecimen(spec);
+            playSound('tap');
+        }
+
+        function removeSpecimen3D(spec) {
+            if (!spec || isExamMode) return;
+            scene.remove(spec.group);
+            specimens3D = specimens3D.filter(s => s.uid !== spec.uid);
+            playSound('trash');
+            showToast(`已回收丟棄「${spec.data.name}」`);
+
+            if (selectedUid === spec.uid) {
+                const nextSpec = specimens3D[specimens3D.length - 1] || null;
+                selectSpecimen(nextSpec);
+            }
+        }
+
+        function deleteSelectedSpecimen() {
+            const spec = specimens3D.find(s => s.uid === selectedUid);
+            if (spec) removeSpecimen3D(spec);
+        }
+
+        function selectSpecimen(spec) {
+            selectedUid = spec ? spec.uid : null;
+            if (spec) {
+                selectionRing.visible = true;
+                selectionRing.position.set(spec.group.position.x, 0.015, spec.group.position.z);
+            } else {
+                selectionRing.visible = false;
+            }
+            updateInfoCard(spec);
+        }
+
+        function getMaterialStyleDesc(carveStyle) {
+            if (carveStyle === 'wide_soft') return '軟質礦物 (受刮產生寬深凹陷減損)';
+            if (carveStyle === 'medium_trough') return '中軟解理 (受刮產生中等磨損刻槽)';
+            return '硬質緻密 (受刮產生細銳 V 型減損白痕)';
+        }
+
+        function updateInfoCard(spec) {
+            const delBtn = document.getElementById('delete-selected-btn');
+            if (!spec) {
+                document.getElementById('selected-item-name').textContent = '未選取標本';
+                document.getElementById('hardness-badge').textContent = '莫氏硬度 —';
+                document.getElementById('item-desc-text').textContent = '點選標本櫃新增礦石或工具，按住一顆在另一顆表面來回摩擦，觀察依材質與硬度差距而異的凹陷與細銳白痕刻溝！';
+                document.getElementById('luster-val').textContent = '—';
+                document.getElementById('streak-val').textContent = '—';
+                document.getElementById('scratch-count-val').textContent = '完整無刮痕';
+                delBtn.classList.add('hidden');
+                return;
+            }
+
+            if (isExamMode && !examAnswered) {
+                delBtn.classList.add('hidden');
+                document.getElementById('selected-item-name').textContent = spec.examCodeName || '未知礦石';
+                const badge = document.getElementById('hardness-badge');
+                badge.textContent = '測驗盲測中';
+                badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-950 border border-amber-500 text-amber-300 shrink-0';
+                document.getElementById('item-desc-text').textContent = '請拖曳兩顆礦石互相摩擦，觀察哪一顆表面被刻出減損凹痕或細銳白痕刻溝！';
+                document.getElementById('luster-val').textContent = '測驗隱藏';
+                document.getElementById('streak-val').textContent = '請實際摩擦觀察';
+                const dmgText = spec.wearDepthMm > 0
+                    ? `受損：表面減損刻深 ${spec.wearDepthMm} mm`
+                    : '表面目前完整';
+                document.getElementById('scratch-count-val').textContent = dmgText;
+                return;
+            }
+
+            if (!isExamMode) delBtn.classList.remove('hidden');
+            else delBtn.classList.add('hidden');
+
+            document.getElementById('selected-item-name').textContent = `${spec.data.name} (${spec.data.enName})`;
+            const badge = document.getElementById('hardness-badge');
+            if (showHardness || isExamMode) {
+                badge.textContent = `莫氏硬度 ${spec.data.hardness}`;
+                badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-amber-950 border border-amber-500 text-amber-300 shrink-0';
+            } else {
+                badge.textContent = '盲測模式 (硬度隱藏)';
+                badge.className = 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-950 border border-indigo-400 text-indigo-300 shrink-0';
+            }
+
+            document.getElementById('item-desc-text').textContent = spec.data.desc;
+            document.getElementById('luster-val').textContent = getMaterialStyleDesc(spec.data.carveStyle);
+            document.getElementById('streak-val').textContent = spec.data.streakName;
+
+            if (spec.wearDepthMm > 0) {
+                const label = spec.data.carveStyle === 'fine_sharp' ? '細銳白痕減損' : '凹陷減損';
+                document.getElementById('scratch-count-val').textContent = `${label}深度 ${spec.wearDepthMm} mm`;
+            } else {
+                document.getElementById('scratch-count-val').textContent = '表面完整無損';
+            }
+        }
+
+        function brushAllPowders() {
+            let count = 0;
+            specimens3D.forEach(s => {
+                if (s.powderDots.length > 0) {
+                    count += s.powderDots.length;
+                    s.clearPowders();
+                }
+            });
+            const debrisCount = tableDebris.length;
+            clearAllTableDebris();
+            playSound('brush');
+            const totalCleared = count + debrisCount;
+            showToast(totalCleared > 0 ? '已用毛刷清掃礦石表面粉末與工作檯碎屑！' : '工作檯與礦石表面已清潔');
+        }
+
+        function toggleHardnessReveal() {
+            if (isExamMode) return;
+            showHardness = !showHardness;
+            document.getElementById('toggle-hardness-btn').textContent = showHardness ? '硬度提示：開' : '硬度提示：關';
+            renderCabinet();
+            specimens3D.forEach(s => s.updateLabel());
+            const sel = specimens3D.find(s => s.uid === selectedUid);
+            if (sel) updateInfoCard(sel);
+            playSound('tap');
+        }
+
+        // ============================================================================
+        // 7. 3D 射線拾取、拖曳刻刮、垃圾桶投放與考試作答控制
+        // ============================================================================
+        function getNDC(e) {
+            const rect = canvas.getBoundingClientRect();
+            return new THREE.Vector2(
+                ((e.clientX - rect.left) / rect.width) * 2 - 1,
+                -((e.clientY - rect.top) / rect.height) * 2 + 1
+            );
+        }
+
+        canvas.addEventListener('pointerdown', e => {
+            canvas.setPointerCapture(e.pointerId);
+            activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+            if (activePointers.size === 2) {
+                draggingSpec = null;
+                isOrbiting = false;
+                isHoveringTrash = false;
+                const pts = Array.from(activePointers.values());
+                initialPinchDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+                initialPinchRadius = camSpherical.radius;
+                return;
+            }
+            if (activePointers.size > 2) return;
+
+            const ndc = getNDC(e);
+            raycaster.setFromCamera(ndc, camera);
+
+            const groups = specimens3D.map(s => s.group);
+            const hits = raycaster.intersectObjects(groups, true);
+
+            if (hits.length > 0) {
+                let hitObj = hits[0].object;
+                while (hitObj && !hitObj.userData.specUid) {
+                    hitObj = hitObj.parent;
+                }
+                const hitUid = hitObj ? hitObj.userData.specUid : null;
+                const spec = specimens3D.find(s => s.uid === hitUid);
+                if (spec) {
+                    draggingSpec = spec;
+                    selectSpecimen(spec);
+
+                    spec.group.position.y = 0.58;
+                    const intersectPt = new THREE.Vector3();
+                    raycaster.ray.intersectPlane(dragPlane, intersectPt);
+                    dragOffset.subVectors(spec.group.position, intersectPt);
+                    lastContactPos.copy(spec.group.position);
+                    scratchDistanceAcc = 0;
+                    return;
+                }
+            }
+
+            isOrbiting = true;
+            lastOrbitPos = { x: e.clientX, y: e.clientY };
+        });
+
+        canvas.addEventListener('pointermove', e => {
+            if (activePointers.has(e.pointerId)) {
+                activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+            }
+
+            if (activePointers.size === 2 && initialPinchDist > 10) {
+                const pts = Array.from(activePointers.values());
+                const currDist = Math.hypot(pts[1].x - pts[0].x, pts[1].y - pts[0].y);
+                const scaleFactor = initialPinchDist / currDist;
+                camSpherical.radius = Math.max(6.5, Math.min(22.0, initialPinchRadius * scaleFactor));
+                updateCameraTransform();
+                return;
+            }
+
+            if (draggingSpec && activePointers.size === 1) {
+                const ndc = getNDC(e);
+                raycaster.setFromCamera(ndc, camera);
+                const intersectPt = new THREE.Vector3();
+                if (raycaster.ray.intersectPlane(dragPlane, intersectPt)) {
+                    const nextX = Math.max(-7.8, Math.min(7.8, intersectPt.x + dragOffset.x));
+                    const nextZ = Math.max(-5.4, Math.min(5.4, intersectPt.z + dragOffset.z));
+
+                    const moveDx = nextX - lastContactPos.x;
+                    const moveDz = nextZ - lastContactPos.z;
+                    const stepDist = Math.hypot(moveDx, moveDz);
+
+                    if (stepDist > 0.005) {
+                        lastScratchDir.set(moveDx / stepDist, 0, moveDz / stepDist);
+                        lastDragSpeed = stepDist * 14;
+                    }
+
+                    draggingSpec.group.position.x = nextX;
+                    draggingSpec.group.position.z = nextZ;
+                    selectionRing.position.set(nextX, 0.015, nextZ);
+
+                    if (!isExamMode) {
+                        const distToTrash = Math.hypot(nextX - TRASH_POS.x, nextZ - TRASH_POS.z);
+                        isHoveringTrash = distToTrash < 1.55;
+                        if (isHoveringTrash) {
+                            draggingSpec.group.position.y = 1.45;
+                            draggingSpec.group.scale.setScalar(0.82);
+                            return;
+                        } else {
+                            draggingSpec.group.position.y = 0.58;
+                            draggingSpec.group.scale.setScalar(1.0);
+                        }
+                    }
+
+                    lastContactPos.set(nextX, 0.58, nextZ);
+                    scratchDistanceAcc += stepDist;
+
+                    for (const target of specimens3D) {
+                        if (target.uid === draggingSpec.uid) continue;
+                        const dist = Math.hypot(
+                            draggingSpec.group.position.x - target.group.position.x,
+                            draggingSpec.group.position.z - target.group.position.z
+                        );
+
+                        if (dist < 1.75) {
+                            draggingSpec.group.rotation.z = Math.sin(Date.now() * 0.025) * 0.14;
+                            if (scratchDistanceAcc >= 0.11) {
+                                handle3DScratch(draggingSpec, target, lastScratchDir);
+                                scratchDistanceAcc = 0;
+                            }
+                        } else {
+                            draggingSpec.group.rotation.z *= 0.8;
+                        }
+                    }
+                }
+                return;
+            }
+
+            if (isOrbiting && activePointers.size === 1) {
+                const dx = e.clientX - lastOrbitPos.x;
+                const dy = e.clientY - lastOrbitPos.y;
+                lastOrbitPos = { x: e.clientX, y: e.clientY };
+
+                camSpherical.theta -= dx * 0.0075;
+                camSpherical.phi = Math.max(0.22, Math.min(1.38, camSpherical.phi - dy * 0.0065));
+                updateCameraTransform();
+            }
+        });
+
+        function handlePointerUp(e) {
+            activePointers.delete(e.pointerId);
+            if (activePointers.size < 2) initialPinchDist = 0;
+            if (activePointers.size === 0) isOrbiting = false;
+
+            if (draggingSpec) {
+                if (!isExamMode && isHoveringTrash) {
+                    const toDiscard = draggingSpec;
+                    draggingSpec = null;
+                    isHoveringTrash = false;
+                    removeSpecimen3D(toDiscard);
+                    return;
+                }
+
+                draggingSpec.group.position.y = 0;
+                draggingSpec.group.rotation.z = 0;
+                draggingSpec.group.scale.setScalar(1.0);
+
+                if (isExamMode && !examAnswered) {
+                    const distToExamZone = Math.hypot(
+                        draggingSpec.group.position.x - EXAM_ZONE_POS.x,
+                        draggingSpec.group.position.z - EXAM_ZONE_POS.z
+                    );
+                    if (distToExamZone < 1.55) {
+                        draggingSpec.group.position.set(EXAM_ZONE_POS.x, 0, EXAM_ZONE_POS.z);
+                        selectionRing.position.set(EXAM_ZONE_POS.x, 0.015, EXAM_ZONE_POS.z);
+                        evaluateExamDrop(draggingSpec);
+                        draggingSpec = null;
+                        return;
+                    }
+                }
+
+                playSound('tap');
+                draggingSpec = null;
+            }
+        }
+
+        canvas.addEventListener('pointerup', handlePointerUp);
+        canvas.addEventListener('pointercancel', handlePointerUp);
+
+        canvas.addEventListener('wheel', e => {
+            e.preventDefault();
+            camSpherical.radius = Math.max(6.5, Math.min(22.0, camSpherical.radius + e.deltaY * 0.01));
+            updateCameraTransform();
+        }, { passive: false });
+
+        function onWindowResize() {
+            if (!renderer || !camera) return;
+            const width = container.clientWidth;
+            const height = container.clientHeight;
+            camera.aspect = width / height;
+            camera.updateProjectionMatrix();
+            renderer.setSize(width, height);
+        }
+        window.addEventListener('resize', onWindowResize);
+
+        // ============================================================================
+        // 8. 動畫迴圈與預設實驗室初始化
+        // ============================================================================
+        function animateLoop() {
+            requestAnimationFrame(animateLoop);
+
+            if (trashLidMesh && trashRingMesh && !isExamMode) {
+                const targetLidRot = isHoveringTrash ? -0.95 : 0.0;
+                trashLidMesh.rotation.x += (targetLidRot - trashLidMesh.rotation.x) * 0.2;
+                trashRingMesh.material.opacity = isHoveringTrash ? 0.95 : 0.45;
+                const s = isHoveringTrash ? 1.12 : 1.0;
+                trashRingMesh.scale.set(s, s, 1);
+            }
+
+            if (examZoneRing && isExamMode) {
+                const pulse = 1.0 + Math.sin(Date.now() * 0.006) * 0.04;
+                examZoneRing.scale.set(pulse, pulse, 1);
+            }
+
+            for (let i = flyingChips.length - 1; i >= 0; i--) {
+                const chip = flyingChips[i];
+                chip.mesh.position.x += chip.vx;
+                chip.mesh.position.y += chip.vy;
+                chip.mesh.position.z += chip.vz;
+                chip.vy -= 0.0065;
+                chip.mesh.rotation.x += 0.16;
+                chip.mesh.rotation.y += 0.16;
+
+                // 落到工作檯面時，轉化為桌上持久殘留的碎片與粉末堆
+                if (chip.mesh.position.y <= 0.018) {
+                    addSettledTableDebris(
+                        chip.mesh.position.x,
+                        chip.mesh.position.z,
+                        chip.colorHex,
+                        chip.debrisKind
+                    );
+                    scene.remove(chip.mesh);
+                    flyingChips.splice(i, 1);
+                }
+            }
+
+            renderer.render(scene, camera);
+        }
+
+        function clearWorkspace() {
+            specimens3D.forEach(s => scene.remove(s.group));
+            specimens3D = [];
+            flyingChips.forEach(c => scene.remove(c.mesh));
+            flyingChips = [];
+            clearAllTableDebris();
+            nextUid = 1;
+            isHoveringTrash = false;
+            resetCameraView();
+
+            // 預設擺放：滑石 (1，軟質寬凹陷)、玻璃片 (5.5，細銳白刻溝) 與石英 (7)
+            const talc = new Specimen3D(SPECIMEN_CATALOG.mohs[0], -2.6, 0.3);
+            const glass = new Specimen3D(SPECIMEN_CATALOG.tools[3], 0, 0.3);
+            const quartz = new Specimen3D(SPECIMEN_CATALOG.mohs[6], 2.6, 0.3);
+
+            specimens3D.push(talc, glass, quartz);
+            selectSpecimen(glass);
+            playSound('tap');
+        }
+
+        window.onload = function () {
+            initThreeScene();
+            renderCabinet();
+            clearWorkspace();
+            animateLoop();
+        };
+    </script>
+</body>
+</html>

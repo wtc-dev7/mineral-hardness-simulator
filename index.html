@@ -505,66 +505,76 @@
 
         // ============================================================================
         // 1. 礦物與檢驗工具完整資料庫
-        // carveStyle: 'wide_soft' (軟質寬凹陷) | 'medium_trough' (中軟中等刻槽) | 'fine_sharp' (硬質細銳V型減損白痕刻溝)
+        // carveStyle: 'wide_soft' (軟質寬凹陷) | 'medium_trough' (中軟中等刻槽) | 'fine_sharp' (硬質細銳V型減損白痕刻溝) | 'metal_ductile' (延展性金屬光亮刻痕)
         // ============================================================================
         const SPECIMEN_CATALOG = {
             mohs: [
                 {
                     id: 'talc', name: '1. 滑石', enName: 'Talc', hardness: 1.0, carveStyle: 'wide_soft',
+                    debrisType: 'powder_flake', leavesStreak: true,
                     category: '莫氏標準 #1', luster: '珍珠 / 油脂光澤', streakColor: '#f8fafc', streakName: '白色',
                     color: 0xe7e5e4, coreColor: 0xffffff, roughness: 0.42, metalness: 0.05, shape: 'layered_rock',
-                    desc: '自然界最軟礦物，質地滑膩極易磨損，指甲 (2.5) 即可輕鬆在表面刮出寬深凹洞！'
+                    desc: '自然界最軟礦物，質地滑膩極易磨損，指甲 (2.5) 即可輕鬆在表面刮出寬深凹洞並產生大量細白滑粉！'
                 },
                 {
                     id: 'gypsum', name: '2. 石膏', enName: 'Gypsum', hardness: 2.0, carveStyle: 'wide_soft',
+                    debrisType: 'powder', leavesStreak: true,
                     category: '莫氏標準 #2', luster: '玻璃 / 絲絹光澤', streakColor: '#f8fafc', streakName: '白色',
                     color: 0xf5f5f4, coreColor: 0xffffff, roughness: 0.25, metalness: 0.05, opacity: 0.9, shape: 'tabular_crystal',
-                    desc: '白色半透明板狀晶體，質軟易刮損，指甲 (2.5) 即可在表面壓刻出凹陷刮痕。'
+                    desc: '白色半透明板狀晶體，質軟易刮損，指甲 (2.5) 即可在表面壓刻出凹陷刮痕與白色粉末。'
                 },
                 {
                     id: 'calcite', name: '3. 方解石', enName: 'Calcite', hardness: 3.0, carveStyle: 'medium_trough',
+                    debrisType: 'cleavage_chunk', leavesStreak: true,
                     category: '莫氏標準 #3', luster: '玻璃光澤', streakColor: '#f8fafc', streakName: '白色',
                     color: 0xfef3c7, coreColor: 0xffffff, roughness: 0.16, metalness: 0.05, opacity: 0.86, shape: 'rhombohedron',
-                    desc: '斜方六面體（菱面體）解理晶體，指甲刮不動，一圓銅幣 (3.5) 可在表面刻出中等凹槽。'
+                    desc: '斜方六面體（菱面體）解理晶體，指甲刮不動，一圓銅幣 (3.5) 可在表面刻出中等凹槽並崩落菱面碎屑。'
                 },
                 {
                     id: 'fluorite', name: '4. 螢石', enName: 'Fluorite', hardness: 4.0, carveStyle: 'fine_sharp',
+                    debrisType: 'cleavage_chunk', leavesStreak: true,
                     category: '莫氏標準 #4', luster: '玻璃光澤', streakColor: '#f8fafc', streakName: '白色',
                     color: 0x9333ea, coreColor: 0xe9d5ff, roughness: 0.14, metalness: 0.08, opacity: 0.88, shape: 'octahedron',
-                    desc: '紫色透明八面體晶體，較緻密堅硬，被鐵釘 (4.5) 刻劃時會留下細而銳利的白色減損刻溝。'
+                    desc: '紫色透明八面體晶體，較緻密堅硬，被鐵釘 (4.5) 刻劃時會留下細而銳利的白色減損刻溝與細碎晶屑。'
                 },
                 {
                     id: 'apatite', name: '5. 磷灰石', enName: 'Apatite', hardness: 5.0, carveStyle: 'fine_sharp',
+                    debrisType: 'brittle_powder', leavesStreak: true,
                     category: '莫氏標準 #5', luster: '玻璃 / 亞樹脂光澤', streakColor: '#f8fafc', streakName: '白色',
                     color: 0x0d9488, coreColor: 0x99f6e4, roughness: 0.18, metalness: 0.08, opacity: 0.9, shape: 'hex_prism',
                     desc: '藍綠色六方柱狀晶體，受玻璃片 (5.5) 或石英 (7) 刻刮會減損出細銳的白色刻溝。'
                 },
                 {
                     id: 'orthoclase', name: '6. 正長石', enName: 'Orthoclase', hardness: 6.0, carveStyle: 'fine_sharp',
+                    debrisType: 'cleavage_chunk', leavesStreak: true,
                     category: '莫氏標準 #6', luster: '玻璃光澤', streakColor: '#f8fafc', streakName: '白色',
                     color: 0xfda4af, coreColor: 0xffe4e6, roughness: 0.3, metalness: 0.05, shape: 'block_cleavage',
                     desc: '肉紅色直角解理塊狀晶體，受鋼製小刀 (6.5) 刻刮時會留下細銳的白色減損刮溝。'
                 },
                 {
                     id: 'quartz', name: '7. 石英', enName: 'Quartz', hardness: 7.0, carveStyle: 'fine_sharp',
-                    category: '莫氏標準 #7', luster: '玻璃光澤', streakColor: '#f8fafc', streakName: '白色',
+                    debrisType: 'glassy_dust', leavesStreak: false,
+                    category: '莫氏標準 #7', luster: '玻璃光澤', streakColor: '#f8fafc', streakName: '白色 (無條痕)',
                     color: 0xe0f2fe, coreColor: 0xffffff, roughness: 0.1, metalness: 0.1, opacity: 0.84, shape: 'quartz_spire',
                     desc: '六方柱尖頂水晶，質地緻密堅硬，僅受黃玉 (8) 以上刻劃才會留下極細銳的淺白刻痕。'
                 },
                 {
                     id: 'topaz', name: '8. 黃玉', enName: 'Topaz', hardness: 8.0, carveStyle: 'fine_sharp',
-                    category: '莫氏標準 #8', luster: '玻璃光澤', streakColor: '#f8fafc', streakName: '白色',
+                    debrisType: 'glassy_dust', leavesStreak: false,
+                    category: '莫氏標準 #8', luster: '玻璃光澤', streakColor: '#f8fafc', streakName: '白色 (無條痕)',
                     color: 0xf59e0b, coreColor: 0xfef08a, roughness: 0.1, metalness: 0.12, opacity: 0.88, shape: 'gem_prism',
                     desc: '金黃色寶石級斜方柱晶體，受剛玉 (9) 或金剛石 (10) 刻劃會減損出銳利白色細溝。'
                 },
                 {
                     id: 'corundum', name: '9. 剛玉', enName: 'Corundum', hardness: 9.0, carveStyle: 'fine_sharp',
-                    category: '莫氏標準 #9', luster: '玻璃 / 金剛光澤', streakColor: '#f8fafc', streakName: '白色',
+                    debrisType: 'glassy_dust', leavesStreak: false,
+                    category: '莫氏標準 #9', luster: '玻璃 / 金剛光澤', streakColor: '#f8fafc', streakName: '白色 (無條痕)',
                     color: 0xe11d48, coreColor: 0xfecdd3, roughness: 0.12, metalness: 0.18, opacity: 0.9, shape: 'barrel_hex',
                     desc: '紅寶石與藍寶石的礦物名稱，硬度高達 9，僅金剛石 (10) 能在其表面刻出細銳傷痕。'
                 },
                 {
                     id: 'diamond', name: '10. 金剛石', enName: 'Diamond', hardness: 10.0, carveStyle: 'fine_sharp',
+                    debrisType: 'glassy_dust', leavesStreak: false,
                     category: '莫氏標準 #10', luster: '金剛光澤', streakColor: '#f8fafc', streakName: '無色/白色',
                     color: 0xbae6fd, coreColor: 0xffffff, roughness: 0.04, metalness: 0.25, opacity: 0.86, shape: 'diamond_cut',
                     desc: '自然界最堅硬的礦物（鑽石），可在所有礦物上刻出傷痕，唯有另一顆金剛石才能互相刻損！'
@@ -573,42 +583,49 @@
             common: [
                 {
                     id: 'graphite', name: '石墨', enName: 'Graphite', hardness: 1.5, carveStyle: 'wide_soft',
+                    debrisType: 'smudge_powder', leavesStreak: true,
                     category: '常見礦物 · 鉛筆芯', luster: '金屬 / 土狀光澤', streakColor: '#1e293b', streakName: '灰黑色',
-                    color: 0x64748b, coreColor: 0xe2e8f0, roughness: 0.34, metalness: 0.42, shape: 'layered_rock',
+                    color: 0x64748b, coreColor: 0x334155, roughness: 0.34, metalness: 0.42, shape: 'layered_rock',
                     desc: '層狀純碳結構極軟 (1.5)，極易被刮出寬深凹槽，並在硬物或瓷板上留下灰黑色粉末。'
                 },
                 {
                     id: 'biotite', name: '黑雲母', enName: 'Biotite', hardness: 2.5, carveStyle: 'wide_soft',
+                    debrisType: 'mica_flake', leavesStreak: true,
                     category: '常見造岩礦物', luster: '珍珠 / 玻璃光澤', streakColor: '#d6d3d1', streakName: '灰白色',
-                    color: 0x57534e, coreColor: 0xd6d3d1, roughness: 0.24, metalness: 0.28, shape: 'mica_book',
-                    desc: '偽六邊形書本狀薄片疊層晶體，質軟易刮損，銅幣 (3.5) 與鐵釘 (4.5) 皆可壓刻出凹痕。'
+                    color: 0x57534e, coreColor: 0xa8a29e, roughness: 0.24, metalness: 0.28, shape: 'mica_book',
+                    desc: '偽六邊形書本狀薄片疊層晶體，質軟易刮損剝落成薄片狀碎屑，銅幣 (3.5) 與鐵釘 (4.5) 皆可壓刻出凹痕。'
                 },
                 {
                     id: 'marble', name: '大理岩', enName: 'Marble', hardness: 3.2, carveStyle: 'medium_trough',
+                    debrisType: 'granular_chunk', leavesStreak: true,
                     category: '常見變質岩', luster: '玻璃 / 珍珠光澤', streakColor: '#f8fafc', streakName: '白色',
                     color: 0xf1f5f9, coreColor: 0xcbd5e1, roughness: 0.35, metalness: 0.05, shape: 'angular_rock', textureType: 'marble',
-                    desc: '白底帶灰脈的變質岩塊，主要由方解石結晶組成，銅幣與鐵釘皆可刻出凹陷刮槽。'
+                    desc: '白底帶灰脈的變質岩塊，主要由方解石結晶組成，銅幣與鐵釘皆可刻出凹陷刮槽與白色糖粒狀粉末。'
                 },
                 {
                     id: 'obsidian', name: '黑曜岩', enName: 'Obsidian', hardness: 5.5, carveStyle: 'fine_sharp',
-                    category: '常見火山玻璃', luster: '玻璃光澤', streakColor: '#f8fafc', streakName: '白色',
+                    debrisType: 'glassy_splinter', leavesStreak: true,
+                    category: '常見火山玻璃', luster: '玻璃光澤', streakColor: '#e2e8f0', streakName: '白色',
                     color: 0x334155, coreColor: 0xf8fafc, roughness: 0.14, metalness: 0.18, shape: 'angular_rock',
-                    desc: '天然火山黑玻璃，質地緻密，受鋼製小刀 (6.5) 刻劃時會減損出細而銳利的白色刮溝。'
+                    desc: '天然火山黑玻璃，質地緻密脆硬，受鋼製小刀 (6.5) 刻劃時會減損出細而銳利的白色刮溝與玻璃微屑。'
                 },
                 {
                     id: 'hematite', name: '赤鐵礦', enName: 'Hematite', hardness: 5.8, carveStyle: 'fine_sharp',
+                    debrisType: 'streak_powder', leavesStreak: true,
                     category: '常見鐵礦石', luster: '金屬 / 暗淡光澤', streakColor: '#991b1b', streakName: '櫻桃紅棕色',
-                    color: 0x64748b, coreColor: 0xdc2626, roughness: 0.28, metalness: 0.55, shape: 'angular_rock',
-                    desc: '外表呈鐵灰色多面金屬礦塊，受鋼製小刀 (6.5) 刻刮時會在細銳刻溝內部露出櫻桃紅棕色礦芯！'
+                    color: 0x64748b, coreColor: 0xb91c1c, roughness: 0.28, metalness: 0.55, shape: 'angular_rock',
+                    desc: '外表呈鐵灰色多面金屬礦塊，受鋼製小刀 (6.5) 刻刮時會在細銳刻溝內部露出櫻桃紅棕色礦芯與紅棕粉末！'
                 },
                 {
                     id: 'pyrite', name: '黃鐵礦', enName: 'Pyrite', hardness: 6.3, carveStyle: 'fine_sharp',
-                    category: '常見礦物 · 愚人金', luster: '強金屬光澤', streakColor: '#1e293b', streakName: '綠黑色',
-                    color: 0xeab308, coreColor: 0xfef08a, roughness: 0.15, metalness: 0.9, shape: 'pyrite_cubes',
-                    desc: '俗稱「愚人金」，黃金色直角立方體晶簇，受石英 (7) 刻劃會減損出細銳的白色金屬刮溝。'
+                    debrisType: 'metallic_brittle', leavesStreak: true,
+                    category: '常見礦物 · 愚人金', luster: '強金屬光澤', streakColor: '#222b24', streakName: '綠黑色',
+                    color: 0xeab308, coreColor: 0x364238, roughness: 0.15, metalness: 0.9, shape: 'pyrite_cubes',
+                    desc: '俗稱「愚人金」，黃金色直角立方體晶簇，受石英 (7) 刻劃會減損出細銳深色刮溝並產生綠黑色粉末。'
                 },
                 {
                     id: 'granite', name: '花崗岩', enName: 'Granite', hardness: 6.5, carveStyle: 'fine_sharp',
+                    debrisType: 'granular_chunk', leavesStreak: true,
                     category: '常見火成岩', luster: '粒狀結晶光澤', streakColor: '#f8fafc', streakName: '白色',
                     color: 0xd6d3d1, coreColor: 0xffffff, roughness: 0.52, metalness: 0.05, shape: 'angular_rock', textureType: 'granite',
                     desc: '由石英、長石與黑雲母嵌合而成的火成岩塊，堅硬粗糙，受石英 (7) 或黃玉 (8) 刻刮會留下細銳白痕。'
@@ -617,36 +634,42 @@
             tools: [
                 {
                     id: 'fingernail', name: '指甲', enName: 'Fingernail', hardness: 2.5, carveStyle: 'medium_trough',
-                    category: '野外基準工具', luster: '角質光澤', streakColor: '#f8fafc', streakName: '無條痕',
+                    debrisType: 'keratin_shaving', leavesStreak: false,
+                    category: '野外基準工具', luster: '角質光澤', streakColor: '#fde6c4', streakName: '無條痕',
                     color: 0xfdba74, coreColor: 0xffedd5, roughness: 0.35, metalness: 0.02, shape: 'tool_nail',
-                    desc: '莫氏硬度約 2.5，可刮凹滑石 (1) 與石膏 (2)，但刮不動方解石 (3)。'
+                    desc: '莫氏硬度約 2.5，可刮凹滑石 (1) 與石膏 (2)，但刮不動方解石 (3)，自身會被磨出角質細屑。'
                 },
                 {
-                    id: 'copper_coin', name: '一圓銅幣', enName: 'Copper Coin', hardness: 3.5, carveStyle: 'medium_trough',
-                    category: '野外基準工具', luster: '金屬光澤', streakColor: '#f8fafc', streakName: '無條痕',
-                    color: 0xd97706, coreColor: 0xfef3c7, roughness: 0.24, metalness: 0.85, shape: 'tool_coin',
-                    desc: '莫氏硬度約 3.5，可輕鬆刮凹方解石 (3)，但無法刮傷螢石 (4)。'
+                    id: 'copper_coin', name: '一圓銅幣', enName: 'Copper Coin', hardness: 3.5, carveStyle: 'metal_ductile',
+                    debrisType: 'metal_shaving', leavesStreak: false,
+                    category: '野外基準工具', luster: '金屬光澤', streakColor: '#b45309', streakName: '無條痕',
+                    color: 0xd97706, coreColor: 0xf59e0b, roughness: 0.24, metalness: 0.85, shape: 'tool_coin',
+                    desc: '莫氏硬度約 3.5，可輕鬆刮凹方解石 (3)，具金屬延展性，受硬物刻刮會留下光亮銅色金屬刮痕。'
                 },
                 {
-                    id: 'iron_nail', name: '鐵釘', enName: 'Iron Nail', hardness: 4.5, carveStyle: 'fine_sharp',
-                    category: '野外基準工具', luster: '金屬光澤', streakColor: '#f8fafc', streakName: '無條痕',
+                    id: 'iron_nail', name: '鐵釘', enName: 'Iron Nail', hardness: 4.5, carveStyle: 'metal_ductile',
+                    debrisType: 'metal_shaving', leavesStreak: false,
+                    category: '野外基準工具', luster: '金屬光澤', streakColor: '#64748b', streakName: '無條痕',
                     color: 0x94a3b8, coreColor: 0xe2e8f0, roughness: 0.28, metalness: 0.88, shape: 'tool_iron',
-                    desc: '莫氏硬度約 4.5，可刻傷螢石 (4)，但無法刮傷磷灰石 (5)。'
+                    desc: '莫氏硬度約 4.5，可刻傷螢石 (4)，具金屬延展性，受硬物刻刮會留下銀亮金屬凹痕。'
                 },
                 {
                     id: 'glass_plate', name: '玻璃片', enName: 'Glass Plate', hardness: 5.5, carveStyle: 'fine_sharp',
+                    debrisType: 'glassy_dust', leavesStreak: false,
                     category: '野外基準工具', luster: '玻璃光澤', streakColor: '#f8fafc', streakName: '白色刮痕',
                     color: 0x67e8f9, coreColor: 0xffffff, roughness: 0.08, metalness: 0.1, opacity: 0.58, shape: 'tool_glass',
-                    desc: '莫氏硬度約 5.5，受正長石 (6) 或石英 (7) 刻劃時表面會減損出細而銳利的白色刮溝！'
+                    desc: '莫氏硬度約 5.5，受正長石 (6) 或石英 (7) 刻劃時表面會減損出細而銳利的白色磨砂刮溝！'
                 },
                 {
-                    id: 'steel_knife', name: '鋼製小刀', enName: 'Steel Knife', hardness: 6.5, carveStyle: 'fine_sharp',
-                    category: '野外基準工具', luster: '鋼鐵光澤', streakColor: '#f8fafc', streakName: '無條痕',
-                    color: 0xcbd5e1, coreColor: 0xffffff, roughness: 0.18, metalness: 0.92, shape: 'tool_knife',
-                    desc: '莫氏硬度約 6.5，可刻傷正長石 (6) 與玻璃片 (5.5)，但石英 (7) 刮不動。'
+                    id: 'steel_knife', name: '鋼製小刀', enName: 'Steel Knife', hardness: 6.5, carveStyle: 'metal_ductile',
+                    debrisType: 'metal_shaving', leavesStreak: false,
+                    category: '野外基準工具', luster: '鋼鐵光澤', streakColor: '#475569', streakName: '無條痕',
+                    color: 0xcbd5e1, coreColor: 0xf1f5f9, roughness: 0.18, metalness: 0.92, shape: 'tool_knife',
+                    desc: '莫氏硬度約 6.5，可刻傷正長石 (6) 與玻璃片 (5.5)，受石英 (7) 以上刻劃會留下銀亮金屬刮痕。'
                 },
                 {
                     id: 'streak_plate', name: '無釉瓷板 (條痕板)', enName: 'Streak Plate', hardness: 7.0, carveStyle: 'fine_sharp',
+                    debrisType: 'ceramic_dust', leavesStreak: false,
                     category: '條痕檢驗工具', luster: '陶瓷霧面', streakColor: '#f8fafc', streakName: '顯現條痕粉末',
                     color: 0xfafaf9, coreColor: 0xe7e5e4, roughness: 0.75, metalness: 0.02, shape: 'tool_porcelain',
                     desc: '莫氏硬度約 7.0，軟於 7 的礦物在上面摩擦會磨出礦物真實顏色的「條痕粉末」。'
@@ -1192,6 +1215,7 @@
 
                 this.wearDepthMm = 0;    // 物理刻損減損深度 (mm)
                 this.powderDots = [];    // 軟礦磨損粉末層
+                this.scratchMarks = [];  // 表面立體刻痕線條層
 
                 this.buildMesh();
                 scene.add(this.group);
@@ -1215,17 +1239,17 @@
                     geo = new THREE.BoxGeometry(2.3, 0.26, 1.65, 68, 4, 52);
                     baseHeight = 0.26;
                 } else if (d.shape === 'tool_coin') {
-                    geo = new THREE.CylinderGeometry(0.85, 0.85, 0.16, 48, 2);
+                    geo = new THREE.CylinderGeometry(0.85, 0.85, 0.16, 48, 3);
                     baseHeight = 0.16;
                 } else if (d.shape === 'tool_iron') {
-                    geo = new THREE.CylinderGeometry(0.14, 0.18, 2.1, 20, 16);
+                    geo = new THREE.CylinderGeometry(0.14, 0.18, 2.1, 24, 32);
                     geo.rotateZ(Math.PI / 2);
                     baseHeight = 0.32;
                 } else if (d.shape === 'tool_knife') {
-                    geo = new THREE.BoxGeometry(2.2, 0.18, 0.55, 36, 2, 12);
+                    geo = new THREE.BoxGeometry(2.2, 0.18, 0.55, 48, 3, 16);
                     baseHeight = 0.24;
                 } else if (d.shape === 'tool_nail') {
-                    geo = new THREE.CylinderGeometry(0.55, 0.65, 0.35, 32, 4);
+                    geo = new THREE.CylinderGeometry(0.55, 0.65, 0.35, 36, 5);
                     baseHeight = 0.35;
                 } else {
                     geo = new THREE.SphereGeometry(1.2, 72, 54);
@@ -1344,22 +1368,35 @@
             }
 
             /**
-             * 依礦石本身材質特性與「硬度差距 (hardnessDiff)」進行真實頂點體積減損：
-             * - wide_soft (滑石/石膏/石墨/黑雲母)：寬而深的軟質凹陷坑洞，硬度差越大凹洞越寬越深
-             * - medium_trough (方解石/大理岩/銅幣)：中等寬度的晶面磨損溝槽
-             * - fine_sharp (螢石/長石/石英/黃玉/剛玉/玻璃/黑曜岩/赤鐵礦/黃鐵礦)：極細、銳利的 V 型減損線性白痕，硬度差越大刻得越深、白痕越鮮明
+             * 依礦石本身材質特性與「硬度差距 (hardnessDiff)」進行真實頂點體積減損與表面立體刻痕：
+             * - wide_soft (滑石/石膏/石墨/黑雲母)：寬而深的軟質凹陷坑洞與粉狀/片狀磨損
+             * - medium_trough (方解石/大理岩/指甲)：中等寬度的晶面磨損溝槽
+             * - metal_ductile (銅幣/鐵釘/鋼刀)：延展性金屬光亮塑性刻溝，無礦物白粉
+             * - fine_sharp (螢石/長石/石英/黃玉/剛玉/玻璃/黑曜岩/赤鐵礦/黃鐵礦)：極細、銳利的 V 型減損線性刻溝
              */
-            applyMaterialWearAt(worldHitPoint, worldDir, hardnessDiff) {
+            applyMaterialWearAt(worldHitPoint, worldDir, hardnessDiff, worldNormal = null, allowBottom = false) {
                 const localHit = this.mesh.worldToLocal(worldHitPoint.clone());
                 const worldEnd = worldHitPoint.clone().add(worldDir);
                 const localEnd = this.mesh.worldToLocal(worldEnd);
                 const localDir = localEnd.sub(localHit);
-                localDir.y = 0;
                 if (localDir.lengthSq() < 1e-6) {
                     localDir.set(1, 0, 0);
                 } else {
                     localDir.normalize();
                 }
+
+                // 計算局部表面法線（支援頂面與傾斜晶面/側面內凹雕刻）
+                let localNormal = new THREE.Vector3(0, 1, 0);
+                if (worldNormal) {
+                    const worldNormPt = worldHitPoint.clone().add(worldNormal);
+                    localNormal = this.mesh.worldToLocal(worldNormPt).sub(localHit);
+                    if (localNormal.lengthSq() > 1e-6) {
+                        localNormal.normalize();
+                    } else {
+                        localNormal.set(0, 1, 0);
+                    }
+                }
+                const inwardDir = localNormal.clone().negate();
 
                 const style = this.data.carveStyle || 'fine_sharp';
                 const posAttr = this.mesh.geometry.attributes.position;
@@ -1370,49 +1407,74 @@
                 const diffNorm = Math.max(0, Math.min(9, hardnessDiff));
                 let halfWidth, halfLength, stepDepth, colorIntensity;
                 if (style === 'wide_soft') {
-                    halfWidth = Math.min(0.62, 0.22 + diffNorm * 0.045);
-                    halfLength = halfWidth * 1.18;
-                    stepDepth = Math.min(0.16, 0.025 + diffNorm * 0.016);
-                    colorIntensity = Math.min(0.95, 0.55 + diffNorm * 0.05);
+                    halfWidth = Math.min(0.36, 0.16 + diffNorm * 0.024);
+                    halfLength = halfWidth * 1.25;
+                    stepDepth = Math.min(0.11, 0.022 + diffNorm * 0.011);
+                    colorIntensity = Math.min(0.92, 0.50 + diffNorm * 0.05);
                 } else if (style === 'medium_trough') {
-                    halfWidth = Math.min(0.32, 0.11 + diffNorm * 0.024);
-                    halfLength = 0.25 + diffNorm * 0.012;
-                    stepDepth = Math.min(0.11, 0.018 + diffNorm * 0.011);
-                    colorIntensity = Math.min(0.96, 0.6 + diffNorm * 0.045);
+                    halfWidth = Math.min(0.22, 0.09 + diffNorm * 0.015);
+                    halfLength = 0.22 + diffNorm * 0.012;
+                    stepDepth = Math.min(0.075, 0.012 + diffNorm * 0.0075);
+                    colorIntensity = Math.min(0.94, 0.55 + diffNorm * 0.045);
+                } else if (style === 'metal_ductile') {
+                    halfWidth = Math.min(0.13, 0.05 + diffNorm * 0.009);
+                    halfLength = 0.24 + diffNorm * 0.012;
+                    stepDepth = Math.min(0.055, 0.008 + diffNorm * 0.0055);
+                    colorIntensity = Math.min(0.95, 0.65 + diffNorm * 0.04);
                 } else {
-                    // fine_sharp：極細、銳利的線性減損刻痕，硬度差越大刻得越深、白痕越明顯
-                    halfWidth = 0.062 + diffNorm * 0.003;
-                    halfLength = 0.28 + diffNorm * 0.015;
-                    stepDepth = Math.min(0.085, 0.014 + diffNorm * 0.0085);
-                    colorIntensity = Math.min(1.0, 0.72 + diffNorm * 0.04);
+                    // fine_sharp：極細、銳利的線性減損刻痕，硬度差越大刻得越深、痕跡越明顯
+                    halfWidth = 0.045 + diffNorm * 0.0028;
+                    halfLength = 0.24 + diffNorm * 0.014;
+                    stepDepth = Math.min(0.05, 0.006 + diffNorm * 0.0048);
+                    colorIntensity = Math.min(1.0, 0.72 + diffNorm * 0.035);
                 }
 
-                // 細刮痕混入明顯白色磨砂痕跡（保留赤鐵礦等特殊條痕礦物之原礦芯色）
-                const hasDistinctCore = (this.data.id === 'hematite');
-                const scratchTint = hasDistinctCore
-                    ? coreColor.clone().lerp(new THREE.Color(0xffffff), 0.35)
-                    : coreColor.clone().lerp(new THREE.Color(0xffffff), 0.88);
+                // 依材質決定刮痕內部顏色：赤鐵礦露櫻桃紅棕、黃鐵礦露綠黑、石墨露暗灰、金屬露光亮金屬原色、其餘為白色磨砂痕
+                let scratchTint;
+                if (this.data.id === 'hematite') {
+                    scratchTint = coreColor.clone().lerp(new THREE.Color(0xdc2626), 0.35);
+                } else if (this.data.id === 'pyrite') {
+                    scratchTint = new THREE.Color(0x273028);
+                } else if (this.data.id === 'graphite') {
+                    scratchTint = new THREE.Color(0x27303f);
+                } else if (style === 'metal_ductile') {
+                    scratchTint = coreColor.clone().lerp(new THREE.Color(0xffffff), 0.28);
+                } else if (style === 'wide_soft' || style === 'medium_trough') {
+                    scratchTint = coreColor.clone().lerp(new THREE.Color(0xffffff), 0.62);
+                } else {
+                    scratchTint = coreColor.clone().lerp(new THREE.Color(0xffffff), 0.88);
+                }
 
                 let modified = false;
                 const v = new THREE.Vector3();
+                const tangentDir = localDir.clone().addScaledVector(localNormal, -localDir.dot(localNormal));
+                if (tangentDir.lengthSq() < 1e-6) {
+                    tangentDir.set(1, 0, 0).addScaledVector(localNormal, -localNormal.x);
+                }
+                tangentDir.normalize();
+                const perpDir = new THREE.Vector3().crossVectors(localNormal, tangentDir).normalize();
+
+                const minYFloor = allowBottom ? 0.01 : 0.035;
 
                 for (let i = 0; i < posAttr.count; i++) {
                     v.fromBufferAttribute(posAttr, i);
-                    if (v.y <= 0.04) continue;
+                    if (!allowBottom && v.y <= 0.035) continue;
 
                     const dx = v.x - localHit.x;
+                    const dy = v.y - localHit.y;
                     const dz = v.z - localHit.z;
 
-                    // 投影至沿刻劃方向 (along) 與垂直刻劃方向 (perp)
-                    const along = Math.abs(dx * localDir.x + dz * localDir.z);
-                    const perp = Math.abs(-dx * localDir.z + dz * localDir.x);
+                    // 投影至沿刻劃方向 (along)、垂直刻劃方向 (perp) 與法線距離 (normDist)
+                    const along = Math.abs(dx * tangentDir.x + dy * tangentDir.y + dz * tangentDir.z);
+                    const perp = Math.abs(dx * perpDir.x + dy * perpDir.y + dz * perpDir.z);
+                    const normDist = Math.abs(dx * localNormal.x + dy * localNormal.y + dz * localNormal.z);
 
-                    if (along < halfLength && perp < halfWidth) {
+                    if (along < halfLength && perp < halfWidth && normDist < 0.35) {
                         const alongFactor = Math.cos((along / halfLength) * (Math.PI / 2));
                         let perpFactor;
-                        if (style === 'fine_sharp') {
+                        if (style === 'fine_sharp' || style === 'metal_ductile') {
                             // 銳利 V 型剖面減損，邊緣清晰不圓鈍
-                            perpFactor = Math.pow(1 - perp / halfWidth, 1.25);
+                            perpFactor = Math.pow(1 - perp / halfWidth, 1.35);
                         } else {
                             // 軟質圓弧凹陷剖面
                             const c = Math.cos((perp / halfWidth) * (Math.PI / 2));
@@ -1420,18 +1482,20 @@
                         }
 
                         const sink = stepDepth * alongFactor * perpFactor;
-                        const nextY = Math.max(0.025, v.y - sink);
+                        const nextX = v.x + inwardDir.x * sink;
+                        const nextY = Math.max(minYFloor, v.y + inwardDir.y * sink);
+                        const nextZ = v.z + inwardDir.z * sink;
 
-                        if (v.y - nextY > 0.0004) {
-                            posAttr.setY(i, nextY);
+                        if (Math.hypot(nextX - v.x, nextY - v.y, nextZ - v.z) > 0.0003) {
+                            posAttr.setXYZ(i, nextX, nextY, nextZ);
                             modified = true;
 
-                            // 刻損凹槽內部露出明顯白色磨痕（與礦石本身形成鮮明對比）
                             const blend = Math.min(1.0, Math.pow(alongFactor * perpFactor, 0.55) * colorIntensity);
-                            const r = colAttr.getX(i) * (1 - blend) + (scratchTint.r * 1.85) * blend;
-                            const g = colAttr.getY(i) * (1 - blend) + (scratchTint.g * 1.85) * blend;
-                            const b = colAttr.getZ(i) * (1 - blend) + (scratchTint.b * 1.85) * blend;
-                            colAttr.setXYZ(i, Math.min(2.4, r), Math.min(2.4, g), Math.min(2.4, b));
+                            const mult = (this.data.id === 'pyrite' || this.data.id === 'graphite') ? 0.9 : 1.65;
+                            const r = colAttr.getX(i) * (1 - blend) + (scratchTint.r * mult) * blend;
+                            const g = colAttr.getY(i) * (1 - blend) + (scratchTint.g * mult) * blend;
+                            const b = colAttr.getZ(i) * (1 - blend) + (scratchTint.b * mult) * blend;
+                            colAttr.setXYZ(i, Math.min(2.2, r), Math.min(2.2, g), Math.min(2.2, b));
                         }
                     }
                 }
@@ -1440,32 +1504,140 @@
                     posAttr.needsUpdate = true;
                     colAttr.needsUpdate = true;
                     this.mesh.geometry.computeVertexNormals();
-                    this.wearDepthMm = Number((this.wearDepthMm + stepDepth * 14).toFixed(2));
+                }
+
+                // 加上立體表面刮痕貼片，確保在深色貼圖或細小晶體上仍能清晰呈現該材質應有的刮痕形狀與色澤
+                this.addScratchMarkAt(localHit, tangentDir, localNormal, style, diffNorm, scratchTint);
+                this.wearDepthMm = Number((this.wearDepthMm + stepDepth * 14).toFixed(2));
+            }
+
+            addScratchMarkAt(localHit, tangentDir, localNormal, style, diffNorm, scratchTint) {
+                let markWidth, markLen, opacity;
+                if (style === 'wide_soft') {
+                    markWidth = Math.min(0.16, 0.075 + diffNorm * 0.012);
+                    markLen = 0.24 + diffNorm * 0.018;
+                    opacity = Math.min(0.88, 0.55 + diffNorm * 0.04);
+                } else if (style === 'medium_trough') {
+                    markWidth = Math.min(0.085, 0.04 + diffNorm * 0.006);
+                    markLen = 0.24 + diffNorm * 0.015;
+                    opacity = Math.min(0.9, 0.62 + diffNorm * 0.04);
+                } else if (style === 'metal_ductile') {
+                    markWidth = Math.min(0.046, 0.02 + diffNorm * 0.0035);
+                    markLen = 0.25 + diffNorm * 0.014;
+                    opacity = 0.92;
+                } else {
+                    markWidth = 0.014 + diffNorm * 0.0022;
+                    markLen = 0.24 + diffNorm * 0.016;
+                    opacity = Math.min(0.95, 0.68 + diffNorm * 0.04);
+                }
+
+                const bitangent = new THREE.Vector3().crossVectors(localNormal, tangentDir).normalize();
+                const basisMat = new THREE.Matrix4().makeBasis(tangentDir, bitangent, localNormal);
+
+                const markGeo = new THREE.PlaneGeometry(markLen, markWidth);
+                const isMetal = (style === 'metal_ductile');
+                const markMat = new THREE.MeshStandardMaterial({
+                    color: scratchTint,
+                    roughness: isMetal ? 0.14 : (style === 'wide_soft' ? 0.92 : 0.72),
+                    metalness: isMetal ? 0.92 : 0.04,
+                    transparent: true,
+                    opacity: opacity,
+                    side: THREE.DoubleSide,
+                    depthWrite: false,
+                    polygonOffset: true,
+                    polygonOffsetFactor: -2,
+                    polygonOffsetUnits: -2
+                });
+
+                const markMesh = new THREE.Mesh(markGeo, markMat);
+                markMesh.position.copy(localHit).addScaledVector(localNormal, 0.006);
+                markMesh.quaternion.setFromRotationMatrix(basisMat);
+                this.mesh.add(markMesh);
+                this.scratchMarks.push(markMesh);
+
+                if (this.scratchMarks.length > 140) {
+                    const oldest = this.scratchMarks.shift();
+                    this.mesh.remove(oldest);
+                    if (oldest.geometry) oldest.geometry.dispose();
+                    if (oldest.material) oldest.material.dispose();
                 }
             }
 
-            depositPowderAt(worldHitPoint, streakHex) {
+            depositPowderAt(worldHitPoint, streakHex, scratchDir = null, style = 'wide_soft', worldNormal = null) {
                 const localHit = this.group.worldToLocal(worldHitPoint.clone());
-                const dotGeo = new THREE.SphereGeometry(0.03 + Math.random() * 0.018, 6, 6);
+                let localNormal = new THREE.Vector3(0, 1, 0);
+                if (worldNormal) {
+                    const wp = worldHitPoint.clone().add(worldNormal);
+                    localNormal = this.group.worldToLocal(wp).sub(localHit);
+                    if (localNormal.lengthSq() > 1e-6) localNormal.normalize();
+                    else localNormal.set(0, 1, 0);
+                }
+
+                let localDir = new THREE.Vector3(1, 0, 0);
+                if (scratchDir) {
+                    const we = worldHitPoint.clone().add(scratchDir);
+                    localDir = this.group.worldToLocal(we).sub(localHit);
+                }
+                localDir.addScaledVector(localNormal, -localDir.dot(localNormal));
+                if (localDir.lengthSq() < 1e-6) localDir.set(1, 0, 0);
+                localDir.normalize();
+
+                const bitangent = new THREE.Vector3().crossVectors(localNormal, localDir).normalize();
+                const basisMat = new THREE.Matrix4().makeBasis(localDir, bitangent, localNormal);
+
+                // 抹痕條痕主體（依軟硬度決定條痕寬窄與濃淡）
+                const isStreakPlate = (this.data.id === 'streak_plate');
+                const smearLen = isStreakPlate ? (0.18 + Math.random() * 0.08) : (0.12 + Math.random() * 0.06);
+                const smearWidth = style === 'wide_soft'
+                    ? (0.065 + Math.random() * 0.03)
+                    : (isStreakPlate ? (0.042 + Math.random() * 0.018) : (0.028 + Math.random() * 0.015));
+
+                const smearGeo = new THREE.PlaneGeometry(smearLen, smearWidth);
+                const smearMat = new THREE.MeshBasicMaterial({
+                    color: streakHex,
+                    transparent: true,
+                    opacity: isStreakPlate ? 0.88 : (style === 'wide_soft' ? 0.78 : 0.62),
+                    side: THREE.DoubleSide,
+                    depthWrite: false,
+                    polygonOffset: true,
+                    polygonOffsetFactor: -1,
+                    polygonOffsetUnits: -1
+                });
+                const smear = new THREE.Mesh(smearGeo, smearMat);
+                smear.position.copy(localHit).addScaledVector(localNormal, 0.008);
+                smear.position.x += (Math.random() - 0.5) * 0.04;
+                smear.position.z += (Math.random() - 0.5) * 0.04;
+                smear.quaternion.setFromRotationMatrix(basisMat);
+                this.group.add(smear);
+                this.powderDots.push(smear);
+
+                // 額外撒落 1 顆極細微散粉顆粒
+                const dotGeo = new THREE.OctahedronGeometry(0.014 + Math.random() * 0.01, 0);
                 dotGeo.scale(1, 0.35, 1);
                 const dotMat = new THREE.MeshBasicMaterial({ color: streakHex });
                 const dot = new THREE.Mesh(dotGeo, dotMat);
                 dot.position.set(
                     localHit.x + (Math.random() - 0.5) * 0.14,
-                    Math.max(0.06, localHit.y + 0.015),
+                    Math.max(0.04, localHit.y + 0.012),
                     localHit.z + (Math.random() - 0.5) * 0.14
                 );
                 this.group.add(dot);
                 this.powderDots.push(dot);
 
-                if (this.powderDots.length > 180) {
+                while (this.powderDots.length > 220) {
                     const oldest = this.powderDots.shift();
                     this.group.remove(oldest);
+                    if (oldest.geometry) oldest.geometry.dispose();
+                    if (oldest.material) oldest.material.dispose();
                 }
             }
 
             clearPowders() {
-                this.powderDots.forEach(dot => this.group.remove(dot));
+                this.powderDots.forEach(dot => {
+                    this.group.remove(dot);
+                    if (dot.geometry) dot.geometry.dispose();
+                    if (dot.material) dot.material.dispose();
+                });
                 this.powderDots = [];
             }
         }
@@ -1515,116 +1687,297 @@
         // ============================================================================
         function getSpecimenEffectiveChipColor(spec) {
             const id = spec.data.id;
-            const isFineSharp = spec.data.carveStyle === 'fine_sharp';
+            const style = spec.data.carveStyle;
+
+            // 具代表性條痕色之礦物與金屬直接回傳其物理本質粉末/碎屑色
+            if (id === 'hematite') return 0x991b1b;
+            if (id === 'pyrite') return 0x222b24;
+            if (id === 'graphite') return 0x1e293b;
+            if (style === 'metal_ductile') return spec.data.coreColor;
+            if (id === 'fingernail') return 0xfde6c4;
 
             // 若目前開啟顯示貼圖，且該礦石有載入貼圖並成功取得貼圖主色調，則碎片與粉末跟隨貼圖色彩
             if (showTextures && customTextureCache.get(id) && customTextureAvgColorCache.has(id)) {
                 const texCol = new THREE.Color(customTextureAvgColorCache.get(id));
-                if (isFineSharp && id !== 'hematite') {
+                if (style === 'fine_sharp') {
                     // 硬質結晶細刮磨粉呈現「貼圖原色微混白晶粉」的自然色澤
-                    return texCol.lerp(new THREE.Color(0xffffff), 0.42).getHex();
+                    return texCol.lerp(new THREE.Color(0xffffff), 0.48).getHex();
                 }
                 return texCol.getHex();
             }
 
             // 未開啟貼圖或無貼圖時，跟隨 3D 模型本身顏色（硬質結晶微混白粉、軟礦與模型同色）
             const modelCol = spec.proceduralBaseCol ? spec.proceduralBaseCol.clone() : new THREE.Color(spec.data.color);
-            if (isFineSharp && id !== 'hematite') {
-                return modelCol.lerp(new THREE.Color(0xffffff), 0.48).getHex();
+            if (style === 'fine_sharp') {
+                return modelCol.lerp(new THREE.Color(0xffffff), 0.52).getHex();
             }
             return modelCol.getHex();
+        }
+
+        function getDebrisCountAndKind(spec, diff) {
+            const style = spec.data.carveStyle || 'fine_sharp';
+            const debrisType = spec.data.debrisType || 'powder';
+
+            if (style === 'metal_ductile') {
+                // 延展性金屬受刮幾乎不產生粉末，僅在硬度差大時產生極少數金屬細屑
+                return {
+                    count: diff >= 2.0 ? (diff >= 4.0 ? 2 : 1) : 0,
+                    kind: 'metal_shaving'
+                };
+            }
+            if (debrisType === 'keratin_shaving') {
+                return {
+                    count: diff >= 1.5 ? 2 : 1,
+                    kind: 'keratin_shaving'
+                };
+            }
+            if (style === 'wide_soft') {
+                return {
+                    count: Math.min(14, 5 + Math.round(diff * 1.25)),
+                    kind: debrisType
+                };
+            }
+            if (style === 'medium_trough') {
+                return {
+                    count: Math.min(10, 3 + Math.round(diff * 1.1)),
+                    kind: debrisType
+                };
+            }
+            // fine_sharp：硬質脆性礦物/玻璃
+            const base = spec.data.hardness >= 7 ? 2 : 3;
+            return {
+                count: Math.min(9, base + Math.round(diff * 0.85)),
+                kind: debrisType
+            };
+        }
+
+        function computeSurfaceHit(spec, fallbackPoint, rayDir = new THREE.Vector3(0, -1, 0), rayOrigin = null) {
+            const origin = rayOrigin || new THREE.Vector3(fallbackPoint.x, 3.0, fallbackPoint.z);
+            raycaster.set(origin, rayDir);
+            const hits = raycaster.intersectObject(spec.mesh, false);
+            if (hits.length > 0) {
+                const hit = hits[0];
+                let worldNormal = new THREE.Vector3(0, 1, 0);
+                if (hit.face) {
+                    worldNormal = hit.face.normal.clone().transformDirection(spec.mesh.matrixWorld).normalize();
+                }
+                return { point: hit.point.clone(), normal: worldNormal };
+            }
+            return { point: fallbackPoint.clone(), normal: new THREE.Vector3(0, 1, 0) };
         }
 
         function handle3DScratch(toolSpec, targetSpec, scratchDir) {
             const hTool = toolSpec.data.hardness;
             const hTarget = targetSpec.data.hardness;
 
-            const origin = new THREE.Vector3(
-                (toolSpec.group.position.x + targetSpec.group.position.x) * 0.5 + (Math.random() - 0.5) * 0.16,
-                2.5,
-                (toolSpec.group.position.z + targetSpec.group.position.z) * 0.5 + (Math.random() - 0.5) * 0.16
-            );
-            raycaster.set(origin, new THREE.Vector3(0, -1, 0));
-            const hits = raycaster.intersectObject(targetSpec.mesh, false);
+            const midX = (toolSpec.group.position.x + targetSpec.group.position.x) * 0.5 + (Math.random() - 0.5) * 0.14;
+            const midZ = (toolSpec.group.position.z + targetSpec.group.position.z) * 0.5 + (Math.random() - 0.5) * 0.14;
+            const fallbackTargetPt = new THREE.Vector3(midX, 0.55, midZ);
+            const targetHit = computeSurfaceHit(targetSpec, fallbackTargetPt);
 
-            let contactPoint = new THREE.Vector3(
-                (toolSpec.group.position.x + targetSpec.group.position.x) * 0.5,
-                0.55,
-                (toolSpec.group.position.z + targetSpec.group.position.z) * 0.5
-            );
-            if (hits.length > 0) {
-                contactPoint = hits[0].point;
+            // 計算拖曳物 (toolSpec) 與目標接觸的側面/邊緣撞擊點，使反作用磨損也能真實呈現在拖曳物上
+            const toolCenter = new THREE.Vector3(toolSpec.group.position.x, 0.72, toolSpec.group.position.z);
+            const sideOrigin = new THREE.Vector3(targetHit.point.x, 0.72, targetHit.point.z);
+            const sideDir = toolCenter.clone().sub(sideOrigin);
+            let toolHit;
+            if (sideDir.lengthSq() > 1e-4) {
+                sideDir.normalize();
+                const sideHit = computeSurfaceHit(toolSpec, toolCenter, sideDir, sideOrigin);
+                if (sideHit.point.distanceTo(toolCenter) < 1.5) {
+                    toolHit = sideHit;
+                } else {
+                    toolHit = computeSurfaceHit(toolSpec, new THREE.Vector3(midX, 0.72, midZ));
+                }
+            } else {
+                toolHit = computeSurfaceHit(toolSpec, new THREE.Vector3(midX, 0.72, midZ));
             }
 
-            if (hTool >= hTarget) {
+            if (hTool > hTarget) {
+                // 狀況 1：施刮物較硬 → 目標物受刮損
                 const diff = hTool - hTarget;
-                targetSpec.applyMaterialWearAt(contactPoint, scratchDir, diff);
+                targetSpec.applyMaterialWearAt(targetHit.point, scratchDir, diff, targetHit.normal, false);
 
-                const isFineSharp = targetSpec.data.carveStyle === 'fine_sharp';
                 const chipColor = getSpecimenEffectiveChipColor(targetSpec);
-                const chipCount = Math.min(14, (isFineSharp ? 3 : 5) + Math.round(diff * 1.3));
-                spawnFlyingChips(contactPoint, chipColor, chipCount, isFineSharp ? 'powder' : 'chunk');
+                const { count, kind } = getDebrisCountAndKind(targetSpec, diff);
+                if (count > 0) {
+                    spawnFlyingChips(targetHit.point, chipColor, count, kind);
+                }
+                // 軟質礦物受刮時，表面溝槽旁亦會殘留少許鬆散粉末
+                if (targetSpec.data.carveStyle === 'wide_soft' && targetSpec.data.leavesStreak) {
+                    targetSpec.depositPowderAt(targetHit.point, targetSpec.data.streakColor, scratchDir, 'wide_soft', targetHit.normal);
+                }
+
                 playAsmrScratch(toolSpec.data, targetSpec.data, true, diff, lastDragSpeed);
 
                 const powerTag = diff >= 4 ? '（硬度差極大・深度劇烈減損）' : (diff >= 1.5 ? '（明顯減損）' : '（微幅刮痕）');
-                const wearDesc = isFineSharp ? '刻出細銳白痕' : '刮出軟質凹洞';
-                showReactionBanner(`${wearDesc}${powerTag}！${toolSpec.data.name} (H:${hTool}) ≥ ${targetSpec.data.name} (H:${hTarget})`, true);
+                let wearDesc = '刮出軟質凹洞';
+                if (targetSpec.data.carveStyle === 'fine_sharp') {
+                    wearDesc = targetSpec.data.id === 'hematite' ? '刻出紅棕礦芯細溝' : (targetSpec.data.id === 'pyrite' ? '刻出深色金屬細溝' : '刻出細銳白痕');
+                } else if (targetSpec.data.carveStyle === 'metal_ductile') {
+                    wearDesc = '刻出光亮金屬刮痕';
+                } else if (targetSpec.data.carveStyle === 'medium_trough') {
+                    wearDesc = '刮出中等磨損槽';
+                }
+                showReactionBanner(`${wearDesc}${powerTag}！${toolSpec.data.name} (H:${hTool}) > ${targetSpec.data.name} (H:${hTarget})`, true);
 
-                if (selectedUid === targetSpec.uid) {
-                    updateInfoCard(targetSpec);
-                }
+                if (selectedUid === targetSpec.uid) updateInfoCard(targetSpec);
+            } else if (hTool === hTarget) {
+                // 狀況 2：硬度相等 → 雙方互相微幅刮傷磨損
+                const eqDiff = 0.45;
+                targetSpec.applyMaterialWearAt(targetHit.point, scratchDir, eqDiff, targetHit.normal, false);
+                toolSpec.applyMaterialWearAt(toolHit.point, scratchDir, eqDiff, toolHit.normal, true);
+
+                const targetChipColor = getSpecimenEffectiveChipColor(targetSpec);
+                const toolChipColor = getSpecimenEffectiveChipColor(toolSpec);
+                const tDebris = getDebrisCountAndKind(targetSpec, eqDiff);
+                const sDebris = getDebrisCountAndKind(toolSpec, eqDiff);
+                if (tDebris.count > 0) spawnFlyingChips(targetHit.point, targetChipColor, Math.min(2, tDebris.count), tDebris.kind);
+                if (sDebris.count > 0) spawnFlyingChips(toolHit.point, toolChipColor, Math.min(2, sDebris.count), sDebris.kind);
+
+                playAsmrScratch(toolSpec.data, targetSpec.data, true, eqDiff, lastDragSpeed);
+                showReactionBanner(`硬度相同 (H:${hTool})！${toolSpec.data.name} 與 ${targetSpec.data.name} 互相產生微幅刮痕`, true);
+
+                if (selectedUid === targetSpec.uid) updateInfoCard(targetSpec);
+                else if (selectedUid === toolSpec.uid) updateInfoCard(toolSpec);
             } else {
-                for (let i = 0; i < 3; i++) {
-                    targetSpec.depositPowderAt(contactPoint, toolSpec.data.streakColor);
+                // 狀況 3：施刮物較軟 → 刮不動目標物，反而是施刮物自身受磨損，並依材質留下條痕/粉末或擦痕
+                const diff = hTarget - hTool;
+                const wearDiff = Math.min(4.5, diff) * 0.72;
+                toolSpec.applyMaterialWearAt(toolHit.point, scratchDir, wearDiff, toolHit.normal, true);
+
+                const isStreakPlate = (targetSpec.data.id === 'streak_plate');
+                const toolStyle = toolSpec.data.carveStyle || 'fine_sharp';
+                const toolChipColor = getSpecimenEffectiveChipColor(toolSpec);
+                const { count, kind } = getDebrisCountAndKind(toolSpec, wearDiff);
+
+                if (isStreakPlate) {
+                    if (toolSpec.data.leavesStreak) {
+                        for (let i = 0; i < 2; i++) {
+                            targetSpec.depositPowderAt(targetHit.point, toolSpec.data.streakColor, scratchDir, toolStyle, targetHit.normal);
+                        }
+                        spawnFlyingChips(targetHit.point, toolSpec.data.streakColor, Math.min(5, Math.max(2, count)), kind);
+                        showReactionBanner(`留下「${toolSpec.data.name}」的${toolSpec.data.streakName}條痕粉末！`, false);
+                    } else if (toolStyle === 'metal_ductile') {
+                        targetSpec.depositPowderAt(targetHit.point, toolSpec.data.streakColor, scratchDir, 'fine_sharp', targetHit.normal);
+                        showReactionBanner(`無釉瓷板磨損「${toolSpec.data.name}」，留下淡金屬擦痕`, false);
+                    } else {
+                        if (count > 0) spawnFlyingChips(targetHit.point, toolChipColor, Math.min(2, count), kind);
+                        showReactionBanner(`「${toolSpec.data.name}」被無釉瓷板磨損（無礦物條痕）`, false);
+                    }
+                } else {
+                    if (toolSpec.data.leavesStreak) {
+                        targetSpec.depositPowderAt(targetHit.point, toolSpec.data.streakColor, scratchDir, toolStyle, targetHit.normal);
+                        if (count > 0) {
+                            spawnFlyingChips(targetHit.point, toolChipColor, Math.min(6, count), kind);
+                        }
+                        showReactionBanner(`刮不動！${toolSpec.data.name} (H:${hTool}) 較軟而被刮損，磨下${toolSpec.data.streakName}粉末`, false);
+                    } else {
+                        if (count > 0) {
+                            spawnFlyingChips(toolHit.point, toolChipColor, Math.min(3, count), kind);
+                        }
+                        showReactionBanner(`刮不動！${toolSpec.data.name} (H:${hTool}) 硬度低於 ${targetSpec.data.name} (H:${hTarget})，自身表面受損`, false);
+                    }
                 }
-                spawnFlyingChips(contactPoint, toolSpec.data.streakColor, 4, 'powder');
-                playAsmrScratch(toolSpec.data, targetSpec.data, false, 0, lastDragSpeed);
-                const msg = targetSpec.data.id === 'streak_plate'
-                    ? `留下「${toolSpec.data.streakName}」條痕粉末`
-                    : `刮不動！僅磨下「${toolSpec.data.name}」的${toolSpec.data.streakName}粉末`;
-                showReactionBanner(msg, false);
+
+                playAsmrScratch(toolSpec.data, targetSpec.data, false, diff, lastDragSpeed);
+                if (selectedUid === toolSpec.uid) updateInfoCard(toolSpec);
             }
         }
 
-        function spawnFlyingChips(pos, colorHex, count, debrisKind = 'chunk') {
-            const geo = debrisKind === 'powder'
-                ? new THREE.OctahedronGeometry(0.022, 0)
-                : new THREE.DodecahedronGeometry(0.036, 0);
-            const mat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.55 });
+        function spawnFlyingChips(pos, colorHex, count, debrisKind = 'powder') {
+            if (count <= 0) return;
+            const isMetal = (debrisKind === 'metal_shaving');
+            const isFlake = (debrisKind === 'mica_flake' || debrisKind === 'powder_flake');
+            const isChunk = (debrisKind === 'cleavage_chunk' || debrisKind === 'granular_chunk');
+            const isSplinter = (debrisKind === 'glassy_splinter');
+            const isShaving = (debrisKind === 'keratin_shaving' || isMetal);
+
+            let geo;
+            if (isFlake) {
+                geo = new THREE.BoxGeometry(0.052, 0.008, 0.042);
+            } else if (isShaving) {
+                geo = new THREE.BoxGeometry(0.036, 0.008, 0.014);
+            } else if (isSplinter) {
+                geo = new THREE.TetrahedronGeometry(0.028, 0);
+                geo.scale(1.5, 0.5, 0.7);
+            } else if (isChunk) {
+                geo = new THREE.DodecahedronGeometry(0.034, 0);
+            } else {
+                geo = new THREE.OctahedronGeometry(0.018, 0);
+            }
+
+            const mat = new THREE.MeshStandardMaterial({
+                color: colorHex,
+                roughness: isMetal ? 0.2 : (isChunk || isSplinter ? 0.45 : 0.85),
+                metalness: isMetal ? 0.88 : (debrisKind === 'metallic_brittle' ? 0.45 : 0.05)
+            });
+
             for (let i = 0; i < count; i++) {
                 const chip = new THREE.Mesh(geo, mat);
                 chip.position.copy(pos);
-                chip.position.y += 0.08;
+                chip.position.y += 0.07;
                 scene.add(chip);
                 flyingChips.push({
                     mesh: chip,
                     colorHex: colorHex,
                     debrisKind: debrisKind,
-                    vx: (Math.random() - 0.5) * 0.11,
-                    vy: 0.04 + Math.random() * 0.065,
-                    vz: (Math.random() - 0.5) * 0.11
+                    vx: (Math.random() - 0.5) * (isFlake ? 0.08 : 0.11),
+                    vy: 0.035 + Math.random() * 0.06,
+                    vz: (Math.random() - 0.5) * (isFlake ? 0.08 : 0.11)
                 });
             }
         }
 
         function addSettledTableDebris(x, z, colorHex, debrisKind) {
-            const isPowder = debrisKind === 'powder';
-            const size = isPowder ? (0.022 + Math.random() * 0.018) : (0.034 + Math.random() * 0.026);
-            const geo = isPowder
-                ? new THREE.CylinderGeometry(size * 0.4, size * 1.35, size * 0.45, 7)
-                : new THREE.DodecahedronGeometry(size, 0);
+            const isFlake = (debrisKind === 'mica_flake' || debrisKind === 'powder_flake');
+            const isChunk = (debrisKind === 'cleavage_chunk' || debrisKind === 'granular_chunk');
+            const isSplinter = (debrisKind === 'glassy_splinter');
+            const isShaving = (debrisKind === 'metal_shaving' || debrisKind === 'keratin_shaving');
+            const isMetal = (debrisKind === 'metal_shaving');
+
+            let geo, yPos, rotX, rotZ;
+            if (isFlake) {
+                const s = 0.04 + Math.random() * 0.025;
+                geo = new THREE.BoxGeometry(s * 1.4, 0.008, s);
+                yPos = 0.005;
+                rotX = 0;
+                rotZ = 0;
+            } else if (isShaving) {
+                geo = new THREE.BoxGeometry(0.038, 0.008, 0.015);
+                yPos = 0.005;
+                rotX = 0;
+                rotZ = 0;
+            } else if (isSplinter) {
+                const s = 0.024 + Math.random() * 0.016;
+                geo = new THREE.TetrahedronGeometry(s, 0);
+                geo.scale(1.5, 0.5, 0.7);
+                yPos = s * 0.35;
+                rotX = Math.random() * Math.PI;
+                rotZ = Math.random() * Math.PI;
+            } else if (isChunk) {
+                const s = 0.03 + Math.random() * 0.024;
+                geo = new THREE.DodecahedronGeometry(s, 0);
+                yPos = s * 0.55;
+                rotX = Math.random() * Math.PI;
+                rotZ = Math.random() * Math.PI;
+            } else {
+                // 細微粉末堆
+                const s = 0.02 + Math.random() * 0.016;
+                geo = new THREE.CylinderGeometry(s * 0.35, s * 1.35, s * 0.38, 7);
+                yPos = s * 0.19;
+                rotX = 0;
+                rotZ = 0;
+            }
+
             const mat = new THREE.MeshStandardMaterial({
                 color: colorHex,
-                roughness: isPowder ? 0.85 : 0.45,
+                roughness: isMetal ? 0.22 : (isChunk || isSplinter ? 0.45 : 0.88),
+                metalness: isMetal ? 0.85 : (debrisKind === 'metallic_brittle' ? 0.4 : 0.04),
                 flatShading: true
             });
             const mesh = new THREE.Mesh(geo, mat);
-            mesh.position.set(x, isPowder ? size * 0.22 : size * 0.55, z);
-            mesh.rotation.set(
-                isPowder ? 0 : Math.random() * Math.PI,
-                Math.random() * Math.PI * 2,
-                isPowder ? 0 : Math.random() * Math.PI
-            );
+            mesh.position.set(x, yPos, z);
+            mesh.rotation.set(rotX, Math.random() * Math.PI * 2, rotZ);
             mesh.receiveShadow = true;
             scene.add(mesh);
             tableDebris.push(mesh);
@@ -1905,7 +2258,8 @@
         function getMaterialStyleDesc(carveStyle) {
             if (carveStyle === 'wide_soft') return '軟質礦物 (受刮產生寬深凹陷減損)';
             if (carveStyle === 'medium_trough') return '中軟解理 (受刮產生中等磨損刻槽)';
-            return '硬質緻密 (受刮產生細銳 V 型減損白痕)';
+            if (carveStyle === 'metal_ductile') return '延展性金屬 (受刮產生光亮金屬刻痕，無礦粉)';
+            return '硬質緻密 (受刮產生細銳 V 型減損刻溝)';
         }
 
         function updateInfoCard(spec) {
@@ -1955,7 +2309,12 @@
             document.getElementById('streak-val').textContent = spec.data.streakName;
 
             if (spec.wearDepthMm > 0) {
-                const label = spec.data.carveStyle === 'fine_sharp' ? '細銳白痕減損' : '凹陷減損';
+                let label = '凹陷減損';
+                if (spec.data.carveStyle === 'fine_sharp') {
+                    label = (spec.data.id === 'hematite' || spec.data.id === 'pyrite') ? '細銳礦芯刻溝' : '細銳白痕減損';
+                } else if (spec.data.carveStyle === 'metal_ductile') {
+                    label = '金屬光亮刻痕';
+                }
                 document.getElementById('scratch-count-val').textContent = `${label}深度 ${spec.wearDepthMm} mm`;
             } else {
                 document.getElementById('scratch-count-val').textContent = '表面完整無損';
